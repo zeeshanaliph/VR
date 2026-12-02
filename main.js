@@ -4,7 +4,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { CONFIG } from './config.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { Kiosk } from './kiosk-model.js';
-import { buildPlaceholderRestaurant, ROOM_BOUNDS } from './placeholder.js';
+import { buildPlaceholderRestaurant, contactShadow, ROOM_BOUNDS } from './placeholder.js';
 
 const params = new URLSearchParams(location.search);
 const modelUrl = params.get('model') || CONFIG.modelUrl;
@@ -16,6 +16,12 @@ renderer.setSize(innerWidth, innerHeight);
 renderer.xr.enabled = true;
 renderer.xr.setFoveation(1);
 renderer.localClippingEnabled = true;      // receipt slip is clipped at the printer slot
+renderer.toneMapping = THREE.NeutralToneMapping;   // keeps brand reds true while taming highlights
+renderer.toneMappingExposure = 1.0;
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.shadowMap.autoUpdate = false;     // shadows are baked once (static room) = free at runtime on Quest
+let shadowFrames = 6;
 document.body.appendChild(renderer.domElement);
 document.body.appendChild(VRButton.createButton(renderer));
 
@@ -31,11 +37,23 @@ rig.rotation.y = THREE.MathUtils.degToRad(CONFIG.spawn.yawDeg);
 
 const pmrem = new THREE.PMREMGenerator(renderer);      // soft room reflections on metal, glass and floor
 scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
-scene.environmentIntensity = 0.6;
-scene.add(new THREE.HemisphereLight(0xffffff, 0x8a7a6a, 0.8));
-const sun = new THREE.DirectionalLight(0xffffff, 1.4);
-sun.position.set(3, 6, 4);
-scene.add(sun);
+scene.environmentIntensity = 0.45;
+scene.add(new THREE.HemisphereLight(0xfff4e6, 0x6b5848, 0.55));
+// daylight through the left-hand windows: the only shadow-casting light (baked once)
+const sun = new THREE.DirectionalLight(0xfff0dc, 2.6);
+sun.position.set(-11, 8, 2.5);
+sun.target.position.set(0, 0.5, 0);
+sun.castShadow = true;
+sun.shadow.mapSize.set(2048, 2048);
+Object.assign(sun.shadow.camera, { left: -11, right: 11, top: 9, bottom: -9, near: 1, far: 40 });
+sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.025; sun.shadow.radius = 4;
+scene.add(sun, sun.target);
+// warm interior spots (no shadows, cheap): counter, booths, seating
+const spot = (x, z, intensity, angle = 0.9) => {
+  const s = new THREE.SpotLight(0xffd9a8, intensity, 9, angle, 0.85, 2);
+  s.position.set(x, 3.3, z); s.target.position.set(x, 0, z); scene.add(s, s.target);
+};
+spot(3.9, -3.6, 40); spot(5.75, 0.1, 55, 1.1); spot(-3.8, -0.4, 55, 1.1); spot(0, 3.0, 25, 1.0);
 
 // ---------- world ----------
 let bounds = ROOM_BOUNDS;               // keeps visitors inside the placeholder room
@@ -44,7 +62,9 @@ function addKiosks() {
   for (const [x, z] of CONFIG.kioskPositions) {
     const k = new Kiosk({ mount: CONFIG.kioskMount, wallBottom: CONFIG.wallBottom, anisotropy: renderer.capabilities.getMaxAnisotropy() });
     k.group.position.set(x, 0, z);
+    k.group.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
     scene.add(k.group);
+    scene.add(contactShadow(x, z, 0.9, 0.9, 0.55));
     kiosks.push(k);
   }
 }
@@ -243,6 +263,7 @@ renderer.setAnimationLoop(() => {
   clampToBounds();
   updateControllers();
   for (const k of kiosks) k.update(performance.now());
+  if (shadowFrames-- > 0) renderer.shadowMap.needsUpdate = true;   // bake the static shadows (a few frames so late-loaded stuff is included)
   renderer.render(scene, camera);
 });
 
