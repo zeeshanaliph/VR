@@ -136,14 +136,15 @@ function pizzaTex() {
   _pizzaT = new THREE.CanvasTexture(cv); _pizzaT.colorSpace = THREE.SRGBColorSpace; _pizzaT.anisotropy = 8;
   const im = new Image();
   im.onload = () => {
-    const R = 400, cx = 883, cy = 548; c.clearRect(0, 0, 512, 512); c.save(); c.beginPath(); c.arc(256, 256, 256, 0, 7); c.clip();
-    c.drawImage(im, cx - R, cy - R, 2 * R, 2 * R, 0, 0, 512, 512); c.restore(); _pizzaT.needsUpdate = true;
+    const R = 470, cx = 800, cy = 560; c.clearRect(0, 0, 512, 512); const g = c.createRadialGradient(256, 256, 190, 256, 256, 256); g.addColorStop(0, '#e2a550'); g.addColorStop(0.6, '#c8832f'); g.addColorStop(1, '#8a521a'); c.fillStyle = g; c.beginPath(); c.arc(256, 256, 256, 0, 7); c.fill();
+    c.save(); c.beginPath(); c.arc(256, 256, 226, 0, 7); c.clip();
+    c.drawImage(im, cx - R, cy - R, 2 * R, 2 * R, 26, 26, 460, 460); c.restore(); _pizzaT.needsUpdate = true;
   };
   im.src = 'props/pizza.jpg';
   return _pizzaT;
 }
 function pizzaDisc(r, h) {
-  const top = new THREE.MeshStandardMaterial({ map: pizzaTex(), roughness: 0.5 }), side = new THREE.MeshStandardMaterial({ color: 0xc98a3a, roughness: 0.7 });
+  const top = new THREE.MeshStandardMaterial({ map: pizzaTex(), color: 0xb8b0a8, roughness: 0.5 }), side = new THREE.MeshStandardMaterial({ color: 0xc98a3a, roughness: 0.7 });
   const m = new THREE.Mesh(new THREE.CylinderGeometry(r, r, h, 48), [side, top, side]); m.castShadow = m.receiveShadow = true; return m;
 }
 const pizzaProc = () => canvasTex(256, 256, (x) => {
