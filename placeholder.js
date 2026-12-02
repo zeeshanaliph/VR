@@ -127,7 +127,26 @@ const sliceArt = () => canvasTex(1024, 1024, (x, w, h) => {
   x.beginPath(); x.moveTo(0, 0); x.lineTo(300, -80); x.quadraticCurveTo(320, 30, 80, 80); x.closePath(); x.stroke(); x.restore();
 });
 
-const pizzaTex = () => canvasTex(256, 256, (x) => {
+// Real pepperoni-pizza photo (from the brand deck), cut to a round texture; procedural disc shows until it loads.
+let _pizzaT;
+function pizzaTex() {
+  if (_pizzaT) return _pizzaT;
+  const cv = document.createElement('canvas'); cv.width = cv.height = 512; const c = cv.getContext('2d');
+  c.fillStyle = '#d99a43'; c.beginPath(); c.arc(256, 256, 256, 0, 7); c.fill();
+  _pizzaT = new THREE.CanvasTexture(cv); _pizzaT.colorSpace = THREE.SRGBColorSpace; _pizzaT.anisotropy = 8;
+  const im = new Image();
+  im.onload = () => {
+    const R = 400, cx = 883, cy = 548; c.clearRect(0, 0, 512, 512); c.save(); c.beginPath(); c.arc(256, 256, 256, 0, 7); c.clip();
+    c.drawImage(im, cx - R, cy - R, 2 * R, 2 * R, 0, 0, 512, 512); c.restore(); _pizzaT.needsUpdate = true;
+  };
+  im.src = 'props/pizza.jpg';
+  return _pizzaT;
+}
+function pizzaDisc(r, h) {
+  const top = new THREE.MeshStandardMaterial({ map: pizzaTex(), roughness: 0.5 }), side = new THREE.MeshStandardMaterial({ color: 0xc98a3a, roughness: 0.7 });
+  const m = new THREE.Mesh(new THREE.CylinderGeometry(r, r, h, 48), [side, top, side]); m.castShadow = m.receiveShadow = true; return m;
+}
+const pizzaProc = () => canvasTex(256, 256, (x) => {
   x.fillStyle = '#c98a3a'; x.beginPath(); x.arc(128, 128, 126, 0, 7); x.fill();
   x.fillStyle = '#f0c25a'; x.beginPath(); x.arc(128, 128, 108, 0, 7); x.fill();
   for (let k = 0; k < 120; k++) { const a = rnd(0, 7), r = rnd(0, 105); x.fillStyle = `rgba(255,225,130,${rnd(0.3, 0.8)})`; x.beginPath(); x.arc(128 + Math.cos(a) * r, 128 + Math.sin(a) * r, rnd(4, 9), 0, 7); x.fill(); }
@@ -541,8 +560,8 @@ export function buildPlaceholderRestaurant() {
   }
   for (const lx of [2.2, 3.9, 5.6]) rbox(1.0, 0.04, 0.5, lx, 2.95, -6.85, glow, 0.015, 2);
   const kl = new THREE.PointLight(0xfff0dc, 7, 9, 2); kl.position.set(3.9, 2.7, -6.6); g.add(kl);
-  for (const x of [5.45, 5.85]) { const p = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.2, 0.02, 32), new THREE.MeshStandardMaterial({ map: pizzaTex(), roughness: 0.6 }));   // pizzas on the pass
-    p.position.set(x, 1.085, -4.05); p.castShadow = p.receiveShadow = true; g.add(p); }
+  for (const x of [5.45, 5.85]) { const p = pizzaDisc(0.2, 0.025);   // pizzas on the pass
+    p.position.set(x, 1.0825, -4.05); g.add(p); }
 
   // ---- real brand collateral: counter POS + table tops ----
   const CT = 1.07;                                   // counter top height
@@ -583,7 +602,7 @@ export function buildPlaceholderRestaurant() {
     if (v % 3 === 0) { slicePlate(G, 0.12, 0.38, 0.4); slicePlate(G, -0.12, -0.38, 3.5); cup(G, 0.28, 0.32); cup(G, -0.28, -0.32); }
     else if (v % 3 === 1) {
       cyl(G, 0.06, 0.06, 0.006, 0.12, 0.003, 0.36, steelM, 20); cyl(G, 0.012, 0.012, 0.09, 0.12, 0.048, 0.36, steelM, 8); cyl(G, 0.2, 0.2, 0.008, 0.12, 0.094, 0.36, steelM, 28);
-      const pz = new THREE.Mesh(new THREE.CylinderGeometry(0.185, 0.185, 0.016, 28), new THREE.MeshStandardMaterial({ map: pizzaMap, roughness: 0.6 })); pz.position.set(0.12, 0.106, 0.36); pz.castShadow = true; G.add(pz);
+      const pz = pizzaDisc(0.2, 0.026); pz.position.set(0.12, 0.111, 0.36); G.add(pz);
       cup(G, -0.3, -0.34); cup(G, -0.2, -0.4);
     } else { slicePlate(G, 0.14, 0.36, 1.2); slicePlate(G, -0.14, 0.36, 4.2); cup(G, 0.3, -0.32); cup(G, -0.3, -0.32); cup(G, 0.0, -0.38); }
   };
@@ -634,8 +653,8 @@ export function buildPlaceholderRestaurant() {
     g.add(contactShadow(5.75, z, 3.3, 2.7, 0.55));
     g.add(lightPool(5.75, z, 1.6, 0.18));
     dressTable(5.75, 0.7825, z - 0.1, Math.round((z + 2.2) / 2.3), Math.PI / 2);
-    const p = new THREE.Mesh(new THREE.CylinderGeometry(0.19, 0.19, 0.02, 32), new THREE.MeshStandardMaterial({ map: pizzaTex(), roughness: 0.6 }));
-    p.position.set(5.75, 0.8, z + 0.5); p.castShadow = true; g.add(p);
+    cyl(g, 0.065, 0.065, 0.006, 5.75, 0.7855, z + 0.5, steelM, 20); cyl(g, 0.012, 0.012, 0.09, 5.75, 0.8305, z + 0.5, steelM, 8); cyl(g, 0.25, 0.25, 0.008, 5.75, 0.8785, z + 0.5, steelM, 32);
+    const p = pizzaDisc(0.235, 0.03); p.position.set(5.75, 0.897, z + 0.5); g.add(p);
   };
   for (const z of [-2.2, 0.1, 2.4]) booth(z);
 
