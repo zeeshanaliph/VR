@@ -346,10 +346,44 @@ export function buildPlaceholderRestaurant() {
   box(RW, 0.025, 0.02, 0, 1.05, RD / 2 - 0.012, glowRed, false);
 
   // ---- counter wall: wood slats over a dark backing ----
-  box(3.3, 2.8, 0.05, -0.75, 1.55, -RD / 2 + 0.03, phys(0x140e0b, { roughness: 0.9 }));
+  // concrete feature wall with a lit niche grid, a black-slat band with red LED trim and "Slice into Joy" lettering
+  const FX = -0.75, FW = 3.6, FZ = -RD / 2;
+  const concreteMat = phys(0x8c8c8a, { roughness: 0.95, bumpMap: plasterBump(), bumpScale: 1.6, map: canvasTex(512, 512, (c, w, h) => {
+    c.fillStyle = '#8f8f8d'; c.fillRect(0, 0, w, h);
+    for (let k = 0; k < 5000; k++) { const v = Math.floor(rnd(100, 175)); c.fillStyle = `rgba(${v},${v},${v - 3},${rnd(0.15, 0.5)})`; c.fillRect(rnd(0, w), rnd(0, h), rnd(1, 6), rnd(1, 4)); }
+  }, { repeat: [3, 3] }) });
+  const lightConcrete = phys(0x9c9b96, { roughness: 0.9, bumpMap: plasterBump(), bumpScale: 1.2 });
+  box(FW, RH, 0.05, FX, RH / 2, FZ + 0.03, concreteMat);
+  // niche grid (6 x 3 cells) with warm LED glow at the bottom of each cell
+  const NX0 = FX - 1.7, NW = 3.4, NY0 = 0.45, NH = 1.35, COLS = 6, ROWS = 3, cw = NW / COLS, ch = NH / ROWS;
+  box(NW, NH, 0.03, FX, NY0 + NH / 2, FZ + 0.07, phys(0x3a3936, { roughness: 0.95 }), false);
+  for (let i = 0; i <= COLS; i++) rbox(0.07, NH + 0.07, 0.13, NX0 + i * cw, NY0 + NH / 2, FZ + 0.12, lightConcrete, 0.015, 2);
+  for (let j = 0; j <= ROWS; j++) rbox(NW + 0.07, 0.07, 0.13, FX, NY0 + j * ch, FZ + 0.12, lightConcrete, 0.015, 2);
+  const warm = canvasTex(8, 64, (c, w, h) => { const gr = c.createLinearGradient(0, h, 0, 0); gr.addColorStop(0, 'rgba(255,214,140,1)'); gr.addColorStop(1, 'rgba(255,200,120,0)'); c.fillStyle = gr; c.fillRect(0, 0, w, h); }, { srgb: false });
+  const warmMat = new THREE.MeshBasicMaterial({ map: warm, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false });
+  const warmGeo = new THREE.PlaneGeometry(cw - 0.08, ch * 0.7);
+  for (let i = 0; i < COLS; i++) for (let j = 0; j < ROWS; j++) { const m = new THREE.Mesh(warmGeo, warmMat); m.position.set(NX0 + (i + 0.5) * cw, NY0 + j * ch + ch * 0.35 + 0.04, FZ + 0.09); g.add(m); }
+  // black slat band
+  const BY0 = 2.5, BH = 0.85, bandY = BY0 + BH / 2;
+  box(FW, BH, 0.03, FX, bandY, FZ + 0.07, phys(0x0b0b0d, { roughness: 0.6 }), false);
   const slats = []; const m4 = new THREE.Matrix4();
-  for (let i = 0; i < 33; i++) slats.push(m4.clone().makeTranslation(-2.35 + i * 0.1, 1.55, -RD / 2 + 0.09));
-  g.add(instanced(new RoundedBoxGeometry(0.065, 2.7, 0.08, 2, 0.015), woodSlat, slats));
+  for (let i = 0; i < 35; i++) slats.push(m4.clone().makeTranslation(FX - FW / 2 + 0.07 + i * 0.1, bandY, FZ + 0.12));
+  g.add(instanced(new RoundedBoxGeometry(0.045, BH - 0.04, 0.06, 2, 0.01), phys(0x141417, { roughness: 0.45, clearcoat: 0.3 }), slats));
+  rbox(FW + 0.1, 0.07, 0.1, FX, BY0, FZ + 0.12, glowRed, 0.03, 2); rbox(0.07, BH + 0.07, 0.1, FX - FW / 2, bandY, FZ + 0.12, glowRed, 0.03, 2);
+  rbox(FW + 0.1, 0.07, 0.1, FX, BY0 + BH, FZ + 0.12, glowRed, 0.03, 2);
+  const slogan = new THREE.Mesh(new THREE.PlaneGeometry(2.45, 0.72), new THREE.MeshBasicMaterial({ transparent: true, toneMapped: false, map: canvasTex(1600, 470, (c, w, h) => {
+    c.textAlign = 'center'; c.textBaseline = 'middle';
+    const word = (t, x, y, s, col, rot = 0) => { c.save(); c.translate(x, y); c.rotate(rot); c.font = `900 ${s}px "Arial Black", Impact, sans-serif`; c.fillStyle = 'rgba(0,0,0,0.55)'; c.fillText(t, s * 0.04, s * 0.05); c.fillStyle = col; c.fillText(t, 0, 0); c.restore(); };
+    word('SLICE', w * 0.29, h * 0.5, h * 0.5, '#e4002b'); word('into', w * 0.55, h * 0.74, h * 0.26, '#e4002b', -0.08); word('JOY', w * 0.8, h * 0.48, h * 0.6, '#ffffff');
+  }) }));
+  slogan.position.set(FX - 0.35, bandY, FZ + 0.16); g.add(slogan);
+  const smile = new THREE.Mesh(new THREE.PlaneGeometry(0.66, 0.66), new THREE.MeshBasicMaterial({ transparent: true, toneMapped: false, map: canvasTex(180, 180, (c) => {
+    c.imageSmoothingEnabled = false; const P = 20, ext = [[2, 6], [1, 7], [0, 8], [0, 8], [0, 8], [0, 8], [0, 8], [1, 7], [2, 6]];
+    ext.forEach(([a, b], r) => { for (let q = a; q <= b; q++) { c.fillStyle = '#fff'; c.fillRect(q * P, r * P, P, P); } });
+    c.fillStyle = '#111'; for (const [q, r] of [[2, 3], [2, 4], [6, 3], [6, 4]]) c.fillRect(q * P, r * P, P, P);
+    c.fillStyle = '#e4002b'; for (let q = 3; q <= 5; q++) c.fillRect(q * P, 6 * P, P, P);
+  }) }));
+  smile.position.set(FX + 1.4, bandY, FZ + 0.16); g.add(smile);
 
   // ---- murals + neon (pop-art / vaporwave, Gen-Z) ----
   const muralMat = (map) => new THREE.MeshStandardMaterial({ map, roughness: 0.75, emissive: 0xffffff, emissiveMap: map, emissiveIntensity: 0.4 });
@@ -373,38 +407,34 @@ export function buildPlaceholderRestaurant() {
     m.position.set(x, y, z); m.rotation.y = ry; g.add(m);
   };
   neonSign("PIZZA O'CLOCK", '#ff3d9a', 3.0, 0.65, -4.6, 1.05, -RD / 2 + 0.05, 0);
-  neonSign('SKIP THE LINE', '#37e6ff', 2.5, 0.42, -0.75, 2.12, -RD / 2 + 0.12, 0);
 
   // ---- FEATURED "ORDER HERE" WALL: bright sign, chasing bulbs, glow frame, floor decal ----
-  const orderSign = canvasTex(1024, 300, (c, w, h) => {
+  const orderSign = canvasTex(1024, 224, (c, w, h) => {
     c.fillStyle = YEL; c.fillRect(0, 0, w, h); halftone(c, w, h, '#ffc800', 22, 'down');
     c.fillStyle = BRED; c.fillRect(0, 0, w, 14); c.fillRect(0, h - 14, w, 14);
     txt(c, 'ORDER HERE', w / 2, h * 0.5, h * 0.4, BRED, 0, INK, 0.06);
     starD(c, w * 0.07, h * 0.5, h * 0.2, PINK, 0.3); starD(c, w * 0.93, h * 0.5, h * 0.2, PINK, 0.3);
   });
-  rbox(3.5, 1.0, 0.1, -0.75, 2.85, -RD / 2 + 0.1, blackMat, 0.04);
-  const osm = new THREE.Mesh(new THREE.PlaneGeometry(3.3, 0.9), new THREE.MeshBasicMaterial({ map: orderSign, toneMapped: false })); osm.position.set(-0.75, 2.85, -RD / 2 + 0.152); g.add(osm);
+  const OY = 2.15, OZ = -RD / 2 + 0.3;      // marquee between the niche grid and the slat band
+  rbox(2.5, 0.6, 0.1, -0.75, OY, OZ, blackMat, 0.04);
+  const osm = new THREE.Mesh(new THREE.PlaneGeometry(2.4, 0.525), new THREE.MeshBasicMaterial({ map: orderSign, toneMapped: false })); osm.position.set(-0.75, OY, OZ + 0.052); g.add(osm);
+  for (const bx of [-1.8, 0.3]) rbox(0.03, 0.4, 0.03, bx, OY - 0.1, OZ - 0.15, darkMetal, 0.01, 2);   // brackets to wall
   const bulbA = new THREE.MeshBasicMaterial({ color: 0xfff3b0, toneMapped: false }), bulbB = new THREE.MeshBasicMaterial({ color: 0x4a3a10, toneMapped: false });
   const bulbGeo = new THREE.SphereGeometry(0.035, 10, 8); let bi = 0;
-  const bulbAt = (bx, by) => { const b = new THREE.Mesh(bulbGeo, bi++ % 2 ? bulbA : bulbB); b.position.set(bx, by, -RD / 2 + 0.17); b.userData.par = (bi - 1) % 2; g.add(b); return b; };
+  const bulbAt = (bx, by) => { const b = new THREE.Mesh(bulbGeo, bi++ % 2 ? bulbA : bulbB); b.position.set(bx, by, OZ + 0.07); b.userData.par = (bi - 1) % 2; g.add(b); return b; };
   const bulbs = [];
-  for (let i = 0; i <= 34; i++) { const bx = -2.45 + i * 0.1; bulbs.push(bulbAt(bx, 3.3), bulbAt(bx, 2.4)); }
-  for (let j = 1; j < 9; j++) { bulbs.push(bulbAt(-2.45, 2.4 + j * 0.1), bulbAt(0.95, 2.4 + j * 0.1)); }
+  for (let i = 0; i <= 24; i++) { const bx = -1.95 + i * 0.1; bulbs.push(bulbAt(bx, OY + 0.33), bulbAt(bx, OY - 0.33)); }
+  for (let j = 1; j < 6; j++) { bulbs.push(bulbAt(-1.97, OY - 0.33 + j * 0.11), bulbAt(0.47, OY - 0.33 + j * 0.11)); }
   bulbs.forEach((b, i) => { b.userData.par = i % 2; b.material = i % 2 ? bulbA : bulbB; });
-  const arrowT = canvasTex(256, 256, (c, w, h) => { c.fillStyle = BRED; c.beginPath(); c.moveTo(w * 0.5, h * 0.95); c.lineTo(w * 0.05, h * 0.4); c.lineTo(w * 0.35, h * 0.4); c.lineTo(w * 0.35, h * 0.05); c.lineTo(w * 0.65, h * 0.05); c.lineTo(w * 0.65, h * 0.4); c.lineTo(w * 0.95, h * 0.4); c.closePath(); c.fill(); lineStyle(c, 12); c.stroke(); });
-  const arrows = [-1.5, 0.0].map((ax) => { const a = new THREE.Mesh(new THREE.PlaneGeometry(0.34, 0.34), new THREE.MeshBasicMaterial({ map: arrowT, transparent: true, toneMapped: false })); a.position.set(ax, 2.05, -RD / 2 + 0.16); g.add(a); return a; });
-  rbox(3.5, 0.06, 0.07, -0.75, 0.3, -RD / 2 + 0.07, glowRed, 0.02, 2);                 // glowing red frame
-  rbox(0.06, 2.0, 0.07, -2.5, 1.3, -RD / 2 + 0.07, glowRed, 0.02, 2); rbox(0.06, 2.0, 0.07, 1.0, 1.3, -RD / 2 + 0.07, glowRed, 0.02, 2);
   const decal = new THREE.Mesh(new THREE.PlaneGeometry(3.6, 1.8).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, toneMapped: false, map: canvasTex(1024, 512, (c, w, h) => {
     c.fillStyle = 'rgba(228,0,43,0.92)'; c.beginPath(); c.roundRect(10, 10, w - 20, h - 20, 60); c.fill(); lineStyle(c, 10); c.strokeStyle = '#ffe14a'; c.stroke();
     txt(c, 'ORDER HERE', w / 2, h * 0.42, h * 0.21, '#fff', 0, INK, 0.05);
     c.fillStyle = YEL; for (let i = 0; i < 5; i++) { const cx = w * (0.2 + i * 0.15); c.beginPath(); c.moveTo(cx - 40, h * 0.88); c.lineTo(cx, h * 0.7); c.lineTo(cx + 40, h * 0.88); c.lineTo(cx + 40, h * 0.95); c.lineTo(cx, h * 0.77); c.lineTo(cx - 40, h * 0.95); c.fill(); }
   }) }));
   decal.position.set(-0.75, 0.012, -3.5); decal.renderOrder = 3; g.add(decal);
-  const wallSpot = new THREE.SpotLight(0xfff2dc, 70, 7, 0.75, 0.6, 2); wallSpot.position.set(-0.75, 3.3, -1.9); wallSpot.target.position.set(-0.75, 1.5, -RD / 2); g.add(wallSpot, wallSpot.target);
+  const wallSpot = new THREE.SpotLight(0xfff2dc, 30, 7, 0.75, 0.6, 2); wallSpot.position.set(-0.75, 3.3, -1.9); wallSpot.target.position.set(-0.75, 1.5, -RD / 2); g.add(wallSpot, wallSpot.target);
   g.userData.extra = (ms) => {
     const ph = Math.floor(ms / 250) % 2; for (const b of bulbs) b.material = (b.userData.par === ph) ? bulbA : bulbB;
-    const s = 0.5 + 0.5 * Math.sin(ms / 220); arrows.forEach((a) => { a.position.y = 2.05 - 0.06 * s; a.material.opacity = 0.6 + 0.4 * s; });
   };
   neonSign('EVERY DAY IS PIZZA DAY', '#37e6ff', 3.6, 0.6, 0, 1.2, RD / 2 - 0.05, Math.PI);
 
