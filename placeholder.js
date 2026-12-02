@@ -420,9 +420,21 @@ export function buildPlaceholderRestaurant() {
       const b = new THREE.Mesh(new RoundedBoxGeometry(fw, fh, 0.05, 2, 0.015), fm); b.position.set(fx, fy, 0.02); f.add(b);
     }
   };
-  mural(muralFeed, 1536, 1088, 2.1, 1.49, RW / 2 - 0.03, 1.95, -2.2, -Math.PI / 2);
-  mural(muralHypnotic, 1536, 1088, 2.1, 1.49, RW / 2 - 0.03, 1.95, 0.1, -Math.PI / 2);
-  mural(muralCheck, 1536, 1088, 2.1, 1.49, RW / 2 - 0.03, 1.95, 2.4, -Math.PI / 2);
+  // framed brand photography (from the Global Brand Direction deck) on the booth wall
+  const photo = (url, pw, ph, z) => {
+    const map = tex(url), grp = new THREE.Group(); grp.position.set(RW / 2 - 0.04, 1.95, z); grp.rotation.y = -Math.PI / 2; g.add(grp);
+    const matte = new THREE.Mesh(new RoundedBoxGeometry(pw + 0.2, ph + 0.2, 0.04, 2, 0.01), phys(0xf4f1ea, { roughness: 0.7 })); matte.castShadow = matte.receiveShadow = true; grp.add(matte);
+    const pic = new THREE.Mesh(new THREE.PlaneGeometry(pw, ph), new THREE.MeshStandardMaterial({ map, roughness: 0.6, emissive: 0xffffff, emissiveMap: map, emissiveIntensity: 0.35 })); pic.position.z = 0.022; grp.add(pic);
+    const fr = phys(0x0c0c0e, { roughness: 0.35 });
+    for (const [fw, fh, fx, fy] of [[pw + 0.32, 0.06, 0, (ph + 0.2) / 2 + 0.03], [pw + 0.32, 0.06, 0, -(ph + 0.2) / 2 - 0.03], [0.06, ph + 0.32, (pw + 0.2) / 2 + 0.03, 0], [0.06, ph + 0.32, -(pw + 0.2) / 2 - 0.03, 0]]) {
+      const b = new THREE.Mesh(new RoundedBoxGeometry(fw, fh, 0.06, 2, 0.015), fr); b.position.set(fx, fy, 0.01); grp.add(b);
+    }
+    const bar = new THREE.Mesh(new RoundedBoxGeometry(Math.min(pw, 0.9), 0.025, 0.05, 2, 0.01), glow); bar.position.set(0, (ph + 0.2) / 2 + 0.16, 0.08); grp.add(bar);   // picture light
+    const wash = new THREE.Mesh(new THREE.PlaneGeometry(pw + 0.6, 0.5), new THREE.MeshBasicMaterial({ map: warm, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, opacity: 0.35, toneMapped: false }));
+    wash.rotation.z = Math.PI; wash.position.set(0, (ph + 0.2) / 2 - 0.1, 0.045); grp.add(wash);
+  };
+  photo('photos/hero.jpg', 1.33, 1.5, -2.2); photo('photos/lifestyle.jpg', 1.33, 1.5, 0.1); photo('photos/chef.jpg', 1.2, 1.5, 2.4);
+  photo('photos/prep.jpg', 1.0, 1.12, -4.05); photo('photos/rug.jpg', 1.0, 1.12, 3.8);
   mural(muralShaded, 2048, 1024, 4.4, 2.2, -3.6, 1.7, RD / 2 - 0.03, Math.PI);
   mural(muralIcons, 2048, 1024, 4.4, 2.2, 3.6, 1.7, RD / 2 - 0.03, Math.PI);
   const neonSign = (text, color, pw, ph, x, y, z, ry) => {
@@ -661,9 +673,10 @@ export function buildPlaceholderRestaurant() {
   const lampAt = [...tables, [5.75, -2.2], [5.75, 0.1], [5.75, 2.4]];
   const shadeGeo = new THREE.SphereGeometry(0.3, 28, 10, 0, Math.PI * 2, 0, Math.PI * 0.5);
   for (const [tx, tz] of lampAt) {
-    const s = new THREE.Mesh(shadeGeo, shade); s.position.set(tx, 2.2, tz); s.castShadow = true; g.add(s);
-    const b = new THREE.Mesh(new THREE.SphereGeometry(0.075, 14, 10), bulb); b.position.set(tx, 2.2, tz); g.add(b);
-    const cord = new THREE.Mesh(new THREE.CylinderGeometry(0.006, 0.006, RH - 2.5, 5), darkMetal); cord.position.set(tx, (RH + 2.5) / 2, tz); g.add(cord);
+    const ly = tx > 5 ? 2.88 : 2.2;                       // booth lamps hang above the photo frames
+    const s = new THREE.Mesh(shadeGeo, shade); s.position.set(tx, ly, tz); s.scale.setScalar(tx > 5 ? 0.8 : 1); s.castShadow = true; g.add(s);
+    const b = new THREE.Mesh(new THREE.SphereGeometry(0.075, 14, 10), bulb); b.position.set(tx, ly, tz); g.add(b);
+    const cord = new THREE.Mesh(new THREE.CylinderGeometry(0.006, 0.006, RH - ly - 0.3, 5), darkMetal); cord.position.set(tx, (RH + ly + 0.3) / 2, tz); g.add(cord);
   }
 
   // ---- plants ----
