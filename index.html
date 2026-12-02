@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pizza Hut VR Walkthrough (prototype)</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #1b1b1b; overflow: hidden; font-family: system-ui, sans-serif; }
+  #hint { position: fixed; left: 12px; bottom: 12px; color: #fff; background: rgba(0,0,0,.55);
+          padding: 8px 12px; border-radius: 8px; font-size: 13px; max-width: 360px; }
+</style>
+<script type="importmap">
+{ "imports": {
+    "three": "./lib/three/build/three.module.js",
+    "three/addons/": "./lib/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<div id="hint">Tap <b>ENTER VR</b> on a Quest headset.<br>On a PC: drag to look, W A S D to move, click the kiosk screens.</div>
+<script type="module" src="./main.js"></script>
+</body>
+</html>
