@@ -2,7 +2,8 @@ import * as THREE from 'three';
 import { VRButton } from 'three/addons/webxr/VRButton.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { CONFIG } from './config.js';
-import { Kiosk } from './kiosk.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { Kiosk } from './kiosk-model.js';
 import { buildPlaceholderRestaurant, ROOM_BOUNDS } from './placeholder.js';
 
 const params = new URLSearchParams(location.search);
@@ -14,6 +15,7 @@ renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
 renderer.setSize(innerWidth, innerHeight);
 renderer.xr.enabled = true;
 renderer.xr.setFoveation(1);
+renderer.localClippingEnabled = true;      // receipt slip is clipped at the printer slot
 document.body.appendChild(renderer.domElement);
 document.body.appendChild(VRButton.createButton(renderer));
 
@@ -27,7 +29,10 @@ camera.position.y = 1.6;                // desktop eye height (VR uses real head
 rig.position.set(CONFIG.spawn.x, 0, CONFIG.spawn.z);
 rig.rotation.y = THREE.MathUtils.degToRad(CONFIG.spawn.yawDeg);
 
-scene.add(new THREE.HemisphereLight(0xffffff, 0x8a7a6a, 1.3));
+const pmrem = new THREE.PMREMGenerator(renderer);      // soft room reflections on metal, glass and floor
+scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+scene.environmentIntensity = 0.6;
+scene.add(new THREE.HemisphereLight(0xffffff, 0x8a7a6a, 0.8));
 const sun = new THREE.DirectionalLight(0xffffff, 1.4);
 sun.position.set(3, 6, 4);
 scene.add(sun);
@@ -37,7 +42,7 @@ let bounds = ROOM_BOUNDS;               // keeps visitors inside the placeholder
 const kiosks = [];
 function addKiosks() {
   for (const [x, z] of CONFIG.kioskPositions) {
-    const k = new Kiosk();
+    const k = new Kiosk({ mount: CONFIG.kioskMount, wallBottom: CONFIG.wallBottom, anisotropy: renderer.capabilities.getMaxAnisotropy() });
     k.group.position.set(x, 0, z);
     scene.add(k.group);
     kiosks.push(k);
