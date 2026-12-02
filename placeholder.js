@@ -7,7 +7,7 @@ import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.j
 // Replace with your real 3D model later.
 export const ROOM_BOUNDS = { minX: -6.6, maxX: 6.6, minZ: -3.65, maxZ: 4.6 };
 const RW = 14, RD = 10, RH = 3.4;
-const RED = 0xe4002b, CHAR = 0x24262b;
+const RED = 0xe91c24, CHAR = 0x24262b;
 
 const loader = new THREE.TextureLoader();
 const tex = (url) => { const t = loader.load(url); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; };
@@ -117,11 +117,11 @@ const skyBackdrop = () => canvasTex(1024, 256, (x, w, h) => {
 
 const sliceArt = () => canvasTex(1024, 1024, (x, w, h) => {
   x.fillStyle = '#f1e7d5'; x.fillRect(0, 0, w, h);
-  x.strokeStyle = '#e4002b'; x.lineWidth = 34; x.lineCap = 'round'; x.lineJoin = 'round';
+  x.strokeStyle = BRED; x.lineWidth = 34; x.lineCap = 'round'; x.lineJoin = 'round';
   const cx = 512, cy = 512, R = 400;
   x.beginPath(); x.arc(cx, cy, R, 0.35, Math.PI * 2 - 0.55); x.stroke();
   for (let a = 0.35; a < Math.PI * 2 - 0.5; a += Math.PI / 4) { x.beginPath(); x.moveTo(cx, cy); x.lineTo(cx + Math.cos(a) * R, cy + Math.sin(a) * R); x.stroke(); }
-  x.fillStyle = '#e4002b';
+  x.fillStyle = BRED;
   [[-120, -200], [120, -120], [-240, 40], [220, 120], [-60, 220], [60, -300]].forEach(([dx, dy]) => { x.beginPath(); x.arc(cx + dx, cy + dy, 34, 0, 7); x.fill(); });
   x.save(); x.translate(cx + 250, cy + 380); x.rotate(-0.6);
   x.beginPath(); x.moveTo(0, 0); x.lineTo(300, -80); x.quadraticCurveTo(320, 30, 80, 80); x.closePath(); x.stroke(); x.restore();
@@ -137,13 +137,13 @@ const pizzaTex = () => canvasTex(256, 256, (x) => {
 
 const boardTex = (lines, w, h) => canvasTex(w, h, (x) => {
   x.fillStyle = '#121316'; x.fillRect(0, 0, w, h);
-  x.fillStyle = '#e4002b'; x.fillRect(0, 0, w, 16);
+  x.fillStyle = BRED; x.fillRect(0, 0, w, 16);
   x.fillStyle = '#fff'; x.textAlign = 'center'; x.textBaseline = 'middle';
   lines.forEach((t, i) => { x.font = (i === 0 ? 'bold ' : '') + (i === 0 ? 76 : 42) + 'px sans-serif'; x.fillText(t, w / 2, 110 + i * 82); });
 });
 
 // ---------- illustration helpers (pop-art / sticker style) ----------
-const INK = '#111', CREAM = '#fff3dc', PINK = '#ff4fa3', YEL = '#ffe14a', CYAN = '#38d6ff', PURP = '#7b4dff', MINT = '#7cf0c2', BRED = '#e4002b';
+const INK = '#111', CREAM = '#fff3dc', PINK = '#ff4fa3', YEL = '#ffe14a', CYAN = '#38d6ff', PURP = '#7b4dff', MINT = '#7cf0c2', BRED = '#e91c24';
 const lineStyle = (x, w) => { x.lineJoin = 'round'; x.lineCap = 'round'; x.lineWidth = w; x.strokeStyle = INK; };
 function halftone(x, w, h, color, step, fade = 'down') {
   x.fillStyle = color;
@@ -192,75 +192,99 @@ function boltD(x, cx, cy, s, col, rot = 0) {
 }
 function squiggle(x, x0, y0, len, amp, col, lw) { x.strokeStyle = col; x.lineWidth = lw; x.lineCap = 'round'; x.beginPath(); for (let i = 0; i <= 40; i++) x.lineTo(x0 + len * i / 40, y0 + Math.sin(i * 0.9) * amp); x.stroke(); }
 
-function muralCheesePull(x, w, h) {
-  x.fillStyle = PINK; x.fillRect(0, 0, w, h); halftone(x, w, h, YEL, h / 22, 'down');
-  for (let i = 0; i < 5; i++) { const sx = w * (0.34 + i * 0.08); x.strokeStyle = '#ffd45e'; x.lineWidth = h * 0.022; x.beginPath(); x.moveTo(sx, h * 0.5); x.quadraticCurveTo(sx + w * 0.02, h * (0.62 + i * 0.02), sx + w * 0.1, h * 0.52); x.stroke(); }
-  sliceD(x, w * 0.36, h * 0.52, h * 0.6, 2.2); sliceD(x, w * 0.66, h * 0.45, h * 0.55, -0.7);
-  starD(x, w * 0.14, h * 0.2, h * 0.1, CYAN, 0.3); starD(x, w * 0.88, h * 0.78, h * 0.09, YEL, 0.2); boltD(x, w * 0.9, h * 0.2, h * 0.2, CYAN, 0.3);
-  txt(x, 'STRETCH', w / 2, h * 0.12, h * 0.15, CREAM, -0.03, BRED); txt(x, 'GOALS', w / 2, h * 0.9, h * 0.17, YEL, 0.02, PURP);
+// ---------- Pizza Hut Global Brand Direction (July 2025) graphics ----------
+const HRED = '#c50303', GRAYB = '#e7e7e7';
+const lerpHex = (a, b, t) => { const p = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16)); const A = p(a), B = p(b); return '#' + A.map((v, i) => Math.round(v + (B[i] - v) * t).toString(16).padStart(2, '0')).join(''); };
+function brandTxt(x, s, cx, cy, size, fill, o = {}) {      // flat ALL-CAPS display type, no shadow/outline effects (brand type rules)
+  x.save(); x.textBaseline = 'middle'; x.textAlign = o.align || 'center';
+  const f = (sz) => `900 ${sz}px "Arial Black", Impact, sans-serif`; x.font = f(size);
+  if (o.maxW) while (x.measureText(s).width > o.maxW && size > 8) { size *= 0.95; x.font = f(size); }
+  if (o.outline) { x.strokeStyle = fill; x.lineWidth = Math.max(2, size * 0.03); x.lineJoin = 'round'; x.strokeText(s, cx, cy); } else { x.fillStyle = fill; x.fillText(s, cx, cy); }
+  x.restore(); return size;
 }
-function muralPepperoni(x, w, h) {
-  x.fillStyle = BRED; x.fillRect(0, 0, w, h); halftone(x, w, h, '#ff7a96', h / 20, 'up');
-  for (let j = 0; j < 3; j++) for (let i = 0; i < 4; i++) faceD(x, w * (0.14 + i * 0.24 + (j % 2) * 0.1), h * (0.3 + j * 0.28), h * 0.1);
-  starD(x, w * 0.1, h * 0.12, h * 0.07, YEL, 0.2); starD(x, w * 0.9, h * 0.9, h * 0.08, CREAM, 0.5, 5); squiggle(x, w * 0.05, h * 0.93, w * 0.3, h * 0.015, YEL, h * 0.02);
-  txt(x, 'NO CRUST', w / 2, h * 0.1, h * 0.14, CREAM, 0.02, INK); txt(x, 'ISSUES', w * 0.64, h * 0.92, h * 0.15, YEL, -0.02, INK);
+function checkerD(x, x0, y0, w, h, size, c1 = BRED, c2 = HRED, shift = 0) {
+  for (let j = 0; j * size < h; j++) for (let i = -2; i * size < w; i++) { x.fillStyle = (i + j) % 2 ? c2 : c1; x.fillRect(x0 + i * size + (shift % (size * 2)), y0 + j * size, size + 1, size + 1); }
 }
-function muralHotTake(x, w, h) {
-  const g = x.createLinearGradient(0, 0, 0, h); g.addColorStop(0, MINT); g.addColorStop(1, CYAN); x.fillStyle = g; x.fillRect(0, 0, w, h);
-  halftone(x, w, h, '#ffffff55', h / 18, 'up');
-  pizzaD(x, w * 0.5, h * 0.52, h * 0.34, 0.4, 9);
-  for (const [fx, fy, fs] of [[0.2, 0.7, 0.2], [0.8, 0.68, 0.22], [0.5, 0.18, 0.17]]) { x.fillStyle = '#ff7a1a'; x.beginPath(); x.moveTo(w * fx, h * (fy - fs)); x.quadraticCurveTo(w * (fx + fs * 0.4), h * (fy - fs * 0.2), w * (fx + fs * 0.25), h * fy); x.quadraticCurveTo(w * fx, h * (fy + fs * 0.3), w * (fx - fs * 0.25), h * fy); x.quadraticCurveTo(w * (fx - fs * 0.4), h * (fy - fs * 0.3), w * fx, h * (fy - fs)); x.fill(); lineStyle(x, h * 0.012); x.stroke(); }
-  txt(x, 'HOT TAKE:', w / 2, h * 0.09, h * 0.12, INK, 0, CREAM, 0.04); txt(x, 'MORE CHEESE', w / 2, h * 0.92, h * 0.14, CREAM, -0.02, PINK);
+const HUT = [[0.364, 0], [0.725, 0], [0.773, 0.5], [1, 0.9], [0.99, 1], [0.02, 1], [0, 0.9], [0.279, 0.49]];
+function hutPath(x, cx, by, w, open = false) {
+  const h = w * 0.245, L = cx - w / 2, T = by - h;
+  const P = open ? [[0, 1], [0, 0.9], [0.279, 0.49], [0.364, 0], [0.725, 0], [0.773, 0.5], [1, 0.9], [1, 1]] : HUT;
+  x.beginPath(); P.forEach(([a, b], i) => x[i ? 'lineTo' : 'moveTo'](L + a * w, T + b * h)); if (!open) x.closePath();
 }
-function muralVaporwave(x, w, h) {
-  const g = x.createLinearGradient(0, 0, 0, h); g.addColorStop(0, '#2a0f5c'); g.addColorStop(0.55, '#ff4fa3'); g.addColorStop(1, '#ffb347'); x.fillStyle = g; x.fillRect(0, 0, w, h);
-  pizzaD(x, w * 0.5, h * 0.5, h * 0.36, 0, 10);
-  x.fillStyle = '#1b0b3a'; x.fillRect(0, h * 0.68, w, h * 0.32);
-  x.strokeStyle = CYAN; x.lineWidth = 3; for (let i = -12; i <= 12; i++) { x.beginPath(); x.moveTo(w / 2 + i * w * 0.012, h * 0.68); x.lineTo(w / 2 + i * w * 0.12, h); x.stroke(); }
-  for (let j = 1; j < 8; j++) { x.beginPath(); const yy = h * 0.68 + (h * 0.32) * Math.pow(j / 8, 2); x.moveTo(0, yy); x.lineTo(w, yy); x.stroke(); }
-  for (let k = 0; k < 40; k++) { x.fillStyle = '#fff'; x.fillRect((k * 197) % w, (k * 61) % (h * 0.4), 4, 4); }
-  txt(x, 'PIZZA WAVE', w * 0.5, h * 0.88, h * 0.17, CYAN, -0.02, PINK); starD(x, w * 0.14, h * 0.2, h * 0.09, YEL, 0.2); starD(x, w * 0.86, h * 0.25, h * 0.07, CYAN, 0.1);
+function hutSolid(x, cx, by, w, col) { hutPath(x, cx, by, w); x.fillStyle = col; x.fill(); x.strokeStyle = col; x.lineWidth = w * 0.014; x.lineJoin = 'round'; x.stroke(); }
+function hypnoticOutline(x, cx, by, w, n, col, lw0, lw1) {     // concentric Hut lines (5.7 Hypnotic Expression)
+  x.lineJoin = 'round'; x.lineCap = 'round';
+  for (let i = n; i >= 1; i--) { x.strokeStyle = col; x.lineWidth = lw0 + (lw1 - lw0) * ((n - i) / Math.max(1, n - 1)); hutPath(x, cx, by + x.lineWidth * 0.6, w * (1 + 0.55 * i), true); x.stroke(); }
+  hutSolid(x, cx, by, w, col);
 }
-function muralLateNight(x, w, h) {
-  x.fillStyle = '#0b0b12'; x.fillRect(0, 0, w, h);
-  for (let k = 0; k < 70; k++) { x.fillStyle = `rgba(255,255,255,${0.2 + (k % 5) * 0.12})`; x.fillRect((k * 331) % w, (k * 127) % h, 4, 4); }
-  const neon = (draw, col) => { x.save(); x.shadowColor = col; x.shadowBlur = h * 0.04; x.strokeStyle = col; x.lineWidth = h * 0.014; x.lineJoin = x.lineCap = 'round'; draw(); x.stroke(); x.stroke(); x.restore(); };
-  neon(() => { x.beginPath(); x.arc(w * 0.5, h * 0.48, h * 0.3, 0, 7); }, PINK);
-  neon(() => { x.beginPath(); x.moveTo(w * 0.5, h * 0.48); x.lineTo(w * 0.5 + h * 0.3, h * 0.48); x.moveTo(w * 0.5, h * 0.48); x.lineTo(w * 0.5, h * 0.18); x.moveTo(w * 0.5, h * 0.48); x.lineTo(w * 0.5 - h * 0.21, h * 0.69); }, PINK);
-  neon(() => { x.beginPath(); x.rect(w * 0.12, h * 0.4, h * 0.34, h * 0.34); x.moveTo(w * 0.12, h * 0.48); x.lineTo(w * 0.12 + h * 0.34, h * 0.48); }, CYAN);
-  neon(() => { x.beginPath(); x.moveTo(w * 0.78, h * 0.3); x.lineTo(w * 0.9, h * 0.62); x.lineTo(w * 0.66, h * 0.62); x.closePath(); x.moveTo(w * 0.77, h * 0.5); x.arc(w * 0.775, h * 0.52, 4, 0, 7); }, YEL);
-  x.save(); x.shadowColor = YEL; x.shadowBlur = h * 0.05; txt(x, 'LATE NIGHT', w * 0.5, h * 0.88, h * 0.16, '#fff7c2', 0, '#00000000'); x.restore();
-  x.save(); x.font = `900 ${h * 0.07}px "Arial Black", sans-serif`; x.textAlign = 'center'; x.fillStyle = CYAN; x.shadowColor = CYAN; x.shadowBlur = 18; x.fillText('CRAVINGS WELCOME', w * 0.5, h * 0.96); x.restore();
+function hypnoticShade(x, cx, by, w, n, c0, c1) {
+  for (let i = n; i >= 1; i--) { hutPath(x, cx, by, w * (1 + 0.55 * i)); x.fillStyle = lerpHex(c0, c1, (n - i) / n); x.fill(); }
+  hutSolid(x, cx, by, w, c1);
+}
+const PX = {
+  smile: { rows: ['0111110', '1111111', '1211121', '1111111', '1133311', '0111110'], map: { 1: '#fff', 2: '#000', 3: BRED } },
+  slice: { rows: ['22222222', '11111111', '01131110', '01111110', '00113100', '00111100', '00011000', '00001000'], map: { 1: '#ffd45e', 2: '#e0a24a', 3: BRED } },
+  heart: { rows: ['0110110', '1111111', '1111111', '0111110', '0011100', '0001000'], map: { 1: BRED } },
+  star: { rows: ['0001000', '0011100', '1111111', '0111110', '0110110', '1100011'], map: { 1: '#fff' } },
+};
+function pixelArt(x, ic, cx, cy, px) {
+  const rows = ic.rows, rw = rows[0].length, rh = rows.length;
+  rows.forEach((r, j) => [...r].forEach((ch, i) => { if (ch === '0') return; x.fillStyle = ic.map[ch]; x.fillRect(Math.round(cx - rw * px / 2 + i * px), Math.round(cy - rh * px / 2 + j * px), px + 0.5, px + 0.5); }));
+}
+
+function muralFeed(x, w, h) {            // FEED GOOD TIMES.
+  x.fillStyle = BRED; x.fillRect(0, 0, w, h); checkerD(x, w * 0.64, 0, w * 0.36, h, h * 0.2);
+  ['FEED', 'GOOD', 'TIMES.'].forEach((t, i) => brandTxt(x, t, w * 0.07, h * (0.24 + i * 0.26), h * 0.27, '#fff', { align: 'left' }));
+  pixelArt(x, PX.smile, w * 0.82, h * 0.5, h * 0.045);
+}
+function muralHypnotic(x, w, h) {        // OWN THE HUT.
+  x.fillStyle = '#f4f4f4'; x.fillRect(0, 0, w, h);
+  x.save(); x.beginPath(); x.rect(0, 0, w, h * 0.88); x.clip(); hypnoticOutline(x, w / 2, h * 0.88, w * 0.3, 6, BRED, h * 0.04, h * 0.012); x.restore();
+  x.fillStyle = '#000'; x.fillRect(0, h * 0.88, w, h * 0.12); brandTxt(x, 'OWN THE HUT.', w / 2, h * 0.94, h * 0.08, '#fff');
+}
+function muralCheck(x, w, h) {           // RESPECT THE HUT. FLEX THE CHECK.
+  checkerD(x, 0, 0, w, h, h / 4);
+  brandTxt(x, 'RESPECT THE HUT.', w / 2, h * 0.4, h * 0.2, '#fff', { maxW: w * 0.88 });
+  brandTxt(x, 'FLEX THE CHECK.', w / 2, h * 0.62, h * 0.2, '#fff', { maxW: w * 0.88, outline: true });
+}
+function muralShaded(x, w, h) {          // shaded Hypnotic Hut + FEED GOOD TIMES.
+  x.fillStyle = '#fff'; x.fillRect(0, 0, w, h);
+  x.save(); x.beginPath(); x.rect(0, 0, w, h * 0.9); x.clip(); hypnoticShade(x, w / 2, h * 0.9, w * 0.2, 6, '#fbe3e4', BRED); x.restore();
+  x.fillStyle = '#000'; x.fillRect(0, h * 0.9, w, h * 0.1); brandTxt(x, 'FEED GOOD TIMES.', w / 2, h * 0.95, h * 0.075, '#fff');
+}
+function muralIcons(x, w, h) {           // pixel icon wall, SLICE, SLICE, BABY.
+  x.fillStyle = '#000'; x.fillRect(0, 0, w, h);
+  const order = [PX.slice, PX.smile, PX.heart, PX.star, PX.slice, PX.smile, PX.star, PX.heart, PX.smile, PX.slice, PX.heart, PX.star];
+  for (let j = 0; j < 2; j++) for (let i = 0; i < 6; i++) pixelArt(x, order[j * 6 + i], w * (0.1 + 0.16 * i), h * (0.22 + 0.3 * j), h * 0.04);
+  checkerD(x, 0, h * 0.78, w, h * 0.22, h * 0.11);
+  brandTxt(x, 'SLICE, SLICE, BABY.', w / 2, h * 0.89, h * 0.12, '#fff', { maxW: w * 0.9 });
 }
 function neonText(x, w, h, text, col) {
   x.clearRect(0, 0, w, h); x.textAlign = 'center'; x.textBaseline = 'middle';
-  let size = h * 0.7; x.font = `italic 900 ${size}px "Arial Black", Impact, sans-serif`;
-  while (x.measureText(text).width > w * 0.92) { size *= 0.94; x.font = `italic 900 ${size}px "Arial Black", Impact, sans-serif`; }
+  let size = h * 0.7; x.font = `900 ${size}px "Arial Black", Impact, sans-serif`;
+  while (x.measureText(text).width > w * 0.92) { size *= 0.94; x.font = `900 ${size}px "Arial Black", Impact, sans-serif`; }
   x.shadowColor = col; x.shadowBlur = h * 0.25; x.fillStyle = col; x.fillText(text, w / 2, h / 2); x.fillText(text, w / 2, h / 2);
   x.shadowBlur = h * 0.05; x.fillStyle = '#fff'; x.globalAlpha = 0.85; x.fillText(text, w / 2, h / 2);
 }
 function drawLED(x, w, h, t) {
-  const sc = Math.floor(t / 5) % 4, lt = t % 5, bgs = [BRED, '#0d0d12', YEL, PURP];
-  x.fillStyle = bgs[sc]; x.fillRect(0, 0, w, h);
+  const sc = Math.floor(t / 5) % 4, lt = t % 5;
   if (sc === 0) {
-    halftone(x, w, h, '#a8001e', h / 7, 'flat');
-    const off = (t * 260) % 1700; for (let k = -1; k < 3; k++) txt(x, 'HOT. FRESH. YOURS.', w - off + k * 1700 - 300, h * 0.5, h * 0.5, CREAM, 0, INK);
+    x.fillStyle = BRED; x.fillRect(0, 0, w, h);
+    const off = (t * 260) % 1900; for (let k = -1; k < 3; k++) brandTxt(x, 'FEED GOOD TIMES.', w - off + k * 1900 - 300, h * 0.5, h * 0.5, '#fff');
     pizzaD(x, -h + (lt / 5) * (w + 2 * h), h * 0.52, h * 0.38, lt * 6);
   } else if (sc === 1) {
-    for (let i = 0; i < 40; i++) { x.fillStyle = `rgba(255,214,90,${0.05 + (i % 4) * 0.02})`; x.fillRect((i * 97) % w, 0, 3, h); }
+    x.fillStyle = '#000'; x.fillRect(0, 0, w, h);
     const gap = h * (0.9 + 1.0 * Math.sin(lt / 5 * Math.PI)), cx = w * 0.5;
     for (let i = 0; i < 6; i++) { x.strokeStyle = '#ffd45e'; x.lineWidth = 6; x.beginPath(); x.moveTo(cx - gap / 2 + h * 0.2, h * (0.36 + i * 0.05)); x.quadraticCurveTo(cx, h * (0.5 + 0.1 * Math.sin(gap / h) * (i % 2 ? 1 : -1)) + gap * 0.05, cx + gap / 2 - h * 0.2, h * (0.36 + i * 0.05)); x.stroke(); }
     sliceD(x, cx - gap / 2, h * 0.5, h * 0.72, Math.PI / 2 + 0.2); sliceD(x, cx + gap / 2, h * 0.5, h * 0.72, -Math.PI / 2 - 0.2);
-    txt(x, 'CHEESE', w * 0.15, h * 0.5, h * 0.5, CREAM, 0, BRED); txt(x, 'PULL', w * 0.86, h * 0.5, h * 0.5, CREAM, 0, BRED);
+    brandTxt(x, 'CHEESE', w * 0.15, h * 0.5, h * 0.5, '#fff'); brandTxt(x, 'PULL', w * 0.86, h * 0.5, h * 0.5, BRED);
   } else if (sc === 2) {
-    for (let i = 0; i < 16; i++) { x.fillStyle = (i + Math.floor(lt * 4)) % 2 ? PINK : YEL; x.fillRect(i * w / 16, 0, w / 16, h); }
-    const s = 1 + 0.06 * Math.sin(lt * 9);
-    pizzaD(x, w * 0.1, h * 0.5, h * 0.36, lt * 3); pizzaD(x, w * 0.9, h * 0.5, h * 0.36, -lt * 3);
-    x.save(); x.translate(w / 2, h / 2); x.scale(s, s); txt(x, '2 MEDIUM PIZZAS', 0, 0, h * 0.58, '#fff', 0, INK, 0.07); x.restore();
+    checkerD(x, 0, 0, w, h, h / 2, BRED, HRED, t * 140);
+    const a = Math.floor(lt * 1.4) % 2; brandTxt(x, a ? 'FLEX THE CHECK.' : 'RESPECT THE HUT.', w / 2, h * 0.5, h * 0.62, '#fff', { outline: !!a });
   } else {
-    for (let i = -2; i < 30; i++) { x.fillStyle = i % 2 ? '#8e69ff' : '#6c3fe6'; const o = (t * 120) % (w / 15); x.beginPath(); x.moveTo(i * w / 15 + o, 0); x.lineTo(i * w / 15 + o + w / 30, 0); x.lineTo(i * w / 15 + o + w / 30 - h * 0.4, h); x.lineTo(i * w / 15 + o - h * 0.4, h); x.fill(); }
-    for (let k = 0; k < 8; k++) pizzaD(x, ((k * w / 7 - t * 160) % (w + h) + w + h) % (w + h) - h / 2, h * 0.5, h * 0.17, t * 2 + k, 6);
-    x.save(); x.translate(w / 2, h / 2 + Math.sin(t * 6) * 4); txt(x, 'ORDER AT THE KIOSK  >>', 0, 0, h * 0.56, YEL, 0, INK, 0.07); x.restore();
+    x.fillStyle = BRED; x.fillRect(0, 0, w, h);
+    x.save(); x.beginPath(); x.rect(0, 0, w, h); x.clip(); hypnoticOutline(x, w * 0.5, h * 1.0 + Math.sin(lt * 5) * 6, h * 1.2, 5, '#fff', h * 0.06, h * 0.02); x.restore();
+    x.fillStyle = BRED; x.fillRect(w * 0.18, h * 0.12, w * 0.64, h * 0.76); brandTxt(x, 'ORDER AT THE KIOSK >>', w / 2, h * 0.5, h * 0.5, '#fff', { maxW: w * 0.6 });
   }
   const fl = Math.max(0, 1 - lt / 0.25); if (fl > 0) { x.fillStyle = `rgba(255,255,255,${fl * 0.8})`; x.fillRect(0, 0, w, h); }
 }
@@ -295,7 +319,7 @@ export function buildPlaceholderRestaurant() {
   const brickMat = phys(0xffffff, { map: bt.alb, bumpMap: bt.bump, bumpScale: 3, roughness: 0.95 });
   const ceilMat = phys(0x17181c, { roughness: 0.95 });
   const redLacquer = phys(RED, { roughness: 0.3, clearcoat: 1, clearcoatRoughness: 0.12 });
-  const vinyl = phys(0xb0001e, { roughness: 0.48, clearcoat: 0.4, clearcoatRoughness: 0.3, sheen: 0.4, sheenColor: new THREE.Color(0xff6a7a), sheenRoughness: 0.5 });
+  const vinyl = phys(0xc50303, { roughness: 0.48, clearcoat: 0.4, clearcoatRoughness: 0.3, sheen: 0.4, sheenColor: new THREE.Color(0xff6a7a), sheenRoughness: 0.5 });
   const stone = phys(0x1b1b1e, { roughness: 0.18, metalness: 0.1, clearcoat: 0.6 });
   const laminate = phys(0xf2eadb, { roughness: 0.35, clearcoat: 0.2 });
   const darkMetal = phys(0x151618, { roughness: 0.35, metalness: 0.85 });
@@ -374,14 +398,14 @@ export function buildPlaceholderRestaurant() {
   const slogan = new THREE.Mesh(new THREE.PlaneGeometry(2.45, 0.72), new THREE.MeshBasicMaterial({ transparent: true, toneMapped: false, map: canvasTex(1600, 470, (c, w, h) => {
     c.textAlign = 'center'; c.textBaseline = 'middle';
     const word = (t, x, y, s, col, rot = 0) => { c.save(); c.translate(x, y); c.rotate(rot); c.font = `900 ${s}px "Arial Black", Impact, sans-serif`; c.fillStyle = 'rgba(0,0,0,0.55)'; c.fillText(t, s * 0.04, s * 0.05); c.fillStyle = col; c.fillText(t, 0, 0); c.restore(); };
-    word('SLICE', w * 0.29, h * 0.5, h * 0.5, '#e4002b'); word('into', w * 0.55, h * 0.74, h * 0.26, '#e4002b', -0.08); word('JOY', w * 0.8, h * 0.48, h * 0.6, '#ffffff');
+    word('SLICE', w * 0.29, h * 0.5, h * 0.5, BRED); word('into', w * 0.55, h * 0.74, h * 0.26, BRED, -0.08); word('JOY', w * 0.8, h * 0.48, h * 0.6, '#ffffff');
   }) }));
   slogan.position.set(FX - 0.35, bandY, FZ + 0.16); g.add(slogan);
   const smile = new THREE.Mesh(new THREE.PlaneGeometry(0.66, 0.66), new THREE.MeshBasicMaterial({ transparent: true, toneMapped: false, map: canvasTex(180, 180, (c) => {
     c.imageSmoothingEnabled = false; const P = 20, ext = [[2, 6], [1, 7], [0, 8], [0, 8], [0, 8], [0, 8], [0, 8], [1, 7], [2, 6]];
     ext.forEach(([a, b], r) => { for (let q = a; q <= b; q++) { c.fillStyle = '#fff'; c.fillRect(q * P, r * P, P, P); } });
     c.fillStyle = '#111'; for (const [q, r] of [[2, 3], [2, 4], [6, 3], [6, 4]]) c.fillRect(q * P, r * P, P, P);
-    c.fillStyle = '#e4002b'; for (let q = 3; q <= 5; q++) c.fillRect(q * P, 6 * P, P, P);
+    c.fillStyle = BRED; for (let q = 3; q <= 5; q++) c.fillRect(q * P, 6 * P, P, P);
   }) }));
   smile.position.set(FX + 1.4, bandY, FZ + 0.16); g.add(smile);
 
@@ -396,24 +420,22 @@ export function buildPlaceholderRestaurant() {
       const b = new THREE.Mesh(new RoundedBoxGeometry(fw, fh, 0.05, 2, 0.015), fm); b.position.set(fx, fy, 0.02); f.add(b);
     }
   };
-  mural(muralCheesePull, 1536, 1088, 2.1, 1.49, RW / 2 - 0.03, 1.95, -2.2, -Math.PI / 2);
-  mural(muralPepperoni, 1536, 1088, 2.1, 1.49, RW / 2 - 0.03, 1.95, 0.1, -Math.PI / 2);
-  mural(muralHotTake, 1536, 1088, 2.1, 1.49, RW / 2 - 0.03, 1.95, 2.4, -Math.PI / 2);
-  mural(muralVaporwave, 2048, 1024, 4.4, 2.2, -3.6, 1.7, RD / 2 - 0.03, Math.PI);
-  mural(muralLateNight, 2048, 1024, 4.4, 2.2, 3.6, 1.7, RD / 2 - 0.03, Math.PI);
+  mural(muralFeed, 1536, 1088, 2.1, 1.49, RW / 2 - 0.03, 1.95, -2.2, -Math.PI / 2);
+  mural(muralHypnotic, 1536, 1088, 2.1, 1.49, RW / 2 - 0.03, 1.95, 0.1, -Math.PI / 2);
+  mural(muralCheck, 1536, 1088, 2.1, 1.49, RW / 2 - 0.03, 1.95, 2.4, -Math.PI / 2);
+  mural(muralShaded, 2048, 1024, 4.4, 2.2, -3.6, 1.7, RD / 2 - 0.03, Math.PI);
+  mural(muralIcons, 2048, 1024, 4.4, 2.2, 3.6, 1.7, RD / 2 - 0.03, Math.PI);
   const neonSign = (text, color, pw, ph, x, y, z, ry) => {
     const map = canvasTex(1024, Math.round(1024 * ph / pw), (c, w, h) => neonText(c, w, h, text, color));
     const m = new THREE.Mesh(new THREE.PlaneGeometry(pw, ph), new THREE.MeshBasicMaterial({ map, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false }));
     m.position.set(x, y, z); m.rotation.y = ry; g.add(m);
   };
-  neonSign("PIZZA O'CLOCK", '#ff3d9a', 3.0, 0.65, -4.6, 1.05, -RD / 2 + 0.05, 0);
+  neonSign('FEED GOOD TIMES.', '#ff2a2a', 3.0, 0.5, -4.6, 1.05, -RD / 2 + 0.05, 0);
 
   // ---- FEATURED "ORDER HERE" WALL: bright sign, chasing bulbs, glow frame, floor decal ----
   const orderSign = canvasTex(1024, 224, (c, w, h) => {
-    c.fillStyle = YEL; c.fillRect(0, 0, w, h); halftone(c, w, h, '#ffc800', 22, 'down');
-    c.fillStyle = BRED; c.fillRect(0, 0, w, 14); c.fillRect(0, h - 14, w, 14);
-    txt(c, 'ORDER HERE', w / 2, h * 0.5, h * 0.4, BRED, 0, INK, 0.06);
-    starD(c, w * 0.07, h * 0.5, h * 0.2, PINK, 0.3); starD(c, w * 0.93, h * 0.5, h * 0.2, PINK, 0.3);
+    c.fillStyle = BRED; c.fillRect(0, 0, w, h); checkerD(c, 0, 0, w * 0.14, h, h / 2); checkerD(c, w * 0.86, 0, w * 0.14, h, h / 2);
+    brandTxt(c, 'ORDER HERE', w / 2, h * 0.52, h * 0.44, '#fff', { maxW: w * 0.66 });
   });
   const OY = 2.15, OZ = -RD / 2 + 0.3;      // marquee between the niche grid and the slat band
   rbox(2.5, 0.6, 0.1, -0.75, OY, OZ, blackMat, 0.04);
@@ -427,16 +449,17 @@ export function buildPlaceholderRestaurant() {
   for (let j = 1; j < 6; j++) { bulbs.push(bulbAt(-1.97, OY - 0.33 + j * 0.11), bulbAt(0.47, OY - 0.33 + j * 0.11)); }
   bulbs.forEach((b, i) => { b.userData.par = i % 2; b.material = i % 2 ? bulbA : bulbB; });
   const decal = new THREE.Mesh(new THREE.PlaneGeometry(3.6, 1.8).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, toneMapped: false, map: canvasTex(1024, 512, (c, w, h) => {
-    c.fillStyle = 'rgba(228,0,43,0.92)'; c.beginPath(); c.roundRect(10, 10, w - 20, h - 20, 60); c.fill(); lineStyle(c, 10); c.strokeStyle = '#ffe14a'; c.stroke();
-    txt(c, 'ORDER HERE', w / 2, h * 0.42, h * 0.21, '#fff', 0, INK, 0.05);
-    c.fillStyle = YEL; for (let i = 0; i < 5; i++) { const cx = w * (0.2 + i * 0.15); c.beginPath(); c.moveTo(cx - 40, h * 0.88); c.lineTo(cx, h * 0.7); c.lineTo(cx + 40, h * 0.88); c.lineTo(cx + 40, h * 0.95); c.lineTo(cx, h * 0.77); c.lineTo(cx - 40, h * 0.95); c.fill(); }
+    c.save(); c.beginPath(); c.roundRect(10, 10, w - 20, h - 20, 40); c.clip(); checkerD(c, 0, 0, w, h, h / 4); c.restore();
+    c.fillStyle = '#000'; c.beginPath(); c.roundRect(w * 0.1, h * 0.2, w * 0.8, h * 0.6, 24); c.fill();
+    brandTxt(c, 'ORDER HERE', w / 2, h * 0.43, h * 0.2, '#fff', { maxW: w * 0.72 });
+    c.fillStyle = BRED; for (let i = 0; i < 5; i++) { const cx = w * (0.22 + i * 0.14); c.beginPath(); c.moveTo(cx - 36, h * 0.72); c.lineTo(cx, h * 0.58); c.lineTo(cx + 36, h * 0.72); c.lineTo(cx + 36, h * 0.78); c.lineTo(cx, h * 0.64); c.lineTo(cx - 36, h * 0.78); c.fill(); }
   }) }));
   decal.position.set(-0.75, 0.012, -3.5); decal.renderOrder = 3; g.add(decal);
   const wallSpot = new THREE.SpotLight(0xfff2dc, 30, 7, 0.75, 0.6, 2); wallSpot.position.set(-0.75, 3.3, -1.9); wallSpot.target.position.set(-0.75, 1.5, -RD / 2); g.add(wallSpot, wallSpot.target);
   g.userData.extra = (ms) => {
     const ph = Math.floor(ms / 250) % 2; for (const b of bulbs) b.material = (b.userData.par === ph) ? bulbA : bulbB;
   };
-  neonSign('EVERY DAY IS PIZZA DAY', '#37e6ff', 3.6, 0.6, 0, 1.2, RD / 2 - 0.05, Math.PI);
+  neonSign('SLICE, SLICE, BABY.', '#ff2a2a', 3.4, 0.5, 0, 1.2, RD / 2 - 0.05, Math.PI);
 
   // ---- logo signage (official brand files) ----
   const roofT = tex('brand/roof.png'), wordT = tex('brand/wordmark.png');
@@ -499,7 +522,7 @@ export function buildPlaceholderRestaurant() {
   for (const px of [1.7, 2.5, 3.3, 4.1]) { const d = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.17, 0.012, 24), new THREE.MeshStandardMaterial({ map: pizzaTex(), roughness: 0.7 })); d.position.set(px, 0.925, -6.3); d.castShadow = true; g.add(d); }
   for (const [cx, cz, cr] of [[2.0, -7.1, 0.4], [4.6, -6.7, -0.5]]) {                        // two stylised chefs
     const chef = new THREE.Group(); chef.position.set(cx, 0, cz); chef.rotation.y = cr + Math.PI;
-    const body = new THREE.Mesh(new THREE.CapsuleGeometry(0.2, 0.75, 6, 14), phys(0xe4002b, { roughness: 0.7 })); body.position.y = 1.0; chef.add(body);
+    const body = new THREE.Mesh(new THREE.CapsuleGeometry(0.2, 0.75, 6, 14), phys(0xe91c24, { roughness: 0.7 })); body.position.y = 1.0; chef.add(body);
     const head = new THREE.Mesh(new THREE.SphereGeometry(0.14, 16, 12), phys(0xe0ac8a, { roughness: 0.6 })); head.position.y = 1.6; chef.add(head);
     const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.13, 0.12, 16), phys(0xffffff, { roughness: 0.8 })); cap.position.y = 1.78; chef.add(cap);
     chef.traverse((o) => { if (o.isMesh) o.castShadow = true; }); g.add(chef);
@@ -555,7 +578,7 @@ export function buildPlaceholderRestaurant() {
   for (const [tx, tz] of tables.slice(0, 3)) g.add(lightPool(tx, tz, 1.5, 0.14));
 
   // ---- pendant lamps ----
-  const shade = phys(0xc6001f, { roughness: 0.3, metalness: 0.5, side: THREE.DoubleSide, clearcoat: 0.6 });
+  const shade = phys(0xc50303, { roughness: 0.3, metalness: 0.5, side: THREE.DoubleSide, clearcoat: 0.6 });
   const bulb = new THREE.MeshBasicMaterial({ color: 0xffe2b0, toneMapped: false });
   const lampAt = [...tables, [5.75, -2.2], [5.75, 0.1], [5.75, 2.4]];
   const shadeGeo = new THREE.SphereGeometry(0.3, 28, 10, 0, Math.PI * 2, 0, Math.PI * 0.5);
@@ -583,7 +606,7 @@ export function buildPlaceholderRestaurant() {
   // ---- welcome sign ----
   rbox(2.04, 0.84, 0.05, 0, 2.55, 3.4, blackMat, 0.03).rotation.x = 0.2;
   const how = new THREE.Mesh(new THREE.PlaneGeometry(2.0, 0.8), new THREE.MeshBasicMaterial({ toneMapped: false, map: canvasTex(1024, 410, (x, w, h) => {
-    x.fillStyle = '#17181b'; x.fillRect(0, 0, w, h); x.fillStyle = '#e4002b'; x.fillRect(0, 0, w, 16);
+    x.fillStyle = '#17181b'; x.fillRect(0, 0, w, h); x.fillStyle = BRED; x.fillRect(0, 0, w, 16);
     x.fillStyle = '#fff'; x.textAlign = 'center'; x.font = 'bold 74px sans-serif'; x.fillText('Welcome!', w / 2, 120);
     x.font = '40px sans-serif'; x.fillText('Trigger = teleport  ·  Left stick = walk', w / 2, 210); x.fillText('Right stick = turn', w / 2, 270); x.fillText('Aim at a kiosk + trigger to order', w / 2, 330);
   }) }));
