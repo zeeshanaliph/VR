@@ -79,7 +79,7 @@ if (modelUrl) {
     if (CONFIG.keepKiosks) addKiosks();
   }, undefined, (e) => { console.error('Model failed to load', e); alert('Could not load model: ' + modelUrl); });
 } else {
-  scene.add(buildPlaceholderRestaurant());
+  window.__restaurant = buildPlaceholderRestaurant(); scene.add(window.__restaurant);
   addKiosks();
 }
 
@@ -263,6 +263,7 @@ renderer.setAnimationLoop(() => {
   clampToBounds();
   updateControllers();
   for (const k of kiosks) k.update(performance.now());
+  window.__restaurant?.userData.update?.(performance.now());
   if (shadowFrames-- > 0) renderer.shadowMap.needsUpdate = true;   // bake the static shadows (a few frames so late-loaded stuff is included)
   renderer.render(scene, camera);
 });

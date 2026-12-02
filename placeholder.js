@@ -142,6 +142,129 @@ const boardTex = (lines, w, h) => canvasTex(w, h, (x) => {
   lines.forEach((t, i) => { x.font = (i === 0 ? 'bold ' : '') + (i === 0 ? 76 : 42) + 'px sans-serif'; x.fillText(t, w / 2, 110 + i * 82); });
 });
 
+// ---------- illustration helpers (pop-art / sticker style) ----------
+const INK = '#111', CREAM = '#fff3dc', PINK = '#ff4fa3', YEL = '#ffe14a', CYAN = '#38d6ff', PURP = '#7b4dff', MINT = '#7cf0c2', BRED = '#e4002b';
+const lineStyle = (x, w) => { x.lineJoin = 'round'; x.lineCap = 'round'; x.lineWidth = w; x.strokeStyle = INK; };
+function halftone(x, w, h, color, step, fade = 'down') {
+  x.fillStyle = color;
+  for (let j = 0; j * step < h; j++) for (let i = 0; i * step < w; i++) {
+    const t = fade === 'down' ? j * step / h : fade === 'up' ? 1 - j * step / h : 1;
+    const r = step * 0.46 * t; if (r < 0.6) continue;
+    x.beginPath(); x.arc(i * step + (j % 2) * step / 2, j * step, r, 0, 7); x.fill();
+  }
+}
+function txt(x, s, cx, cy, size, fill, rot = 0, shadow = INK, off = 0.06) {
+  x.save(); x.translate(cx, cy); x.rotate(rot); x.font = `900 ${size}px "Arial Black", Impact, sans-serif`; x.textAlign = 'center'; x.textBaseline = 'middle';
+  lineStyle(x, size * 0.16); x.strokeText(s, 0, 0);
+  x.fillStyle = shadow; x.fillText(s, size * off, size * off); x.fillStyle = fill; x.fillText(s, 0, 0); x.restore();
+}
+function pizzaD(x, cx, cy, r, rot = 0, n = 8) {
+  x.save(); x.translate(cx, cy); x.rotate(rot);
+  x.fillStyle = '#e0a24a'; x.beginPath(); x.arc(0, 0, r, 0, 7); x.fill(); lineStyle(x, r * 0.07); x.stroke();
+  x.fillStyle = '#d9402b'; x.beginPath(); x.arc(0, 0, r * 0.86, 0, 7); x.fill();
+  x.fillStyle = '#ffd45e'; x.beginPath(); x.arc(0, 0, r * 0.8, 0, 7); x.fill();
+  for (let i = 0; i < n; i++) { const a = i * 6.283 / n, d = r * (i % 2 ? 0.5 : 0.28 + (i % 3) * 0.05); x.fillStyle = BRED; x.beginPath(); x.arc(Math.cos(a) * d * (i % 2 ? 1 : 1.2), Math.sin(a) * d * (i % 2 ? 1 : 1.2), r * 0.13, 0, 7); x.fill(); lineStyle(x, r * 0.03); x.stroke(); }
+  x.restore();
+}
+function sliceD(x, cx, cy, s, rot = 0) {
+  x.save(); x.translate(cx, cy); x.rotate(rot);
+  const tip = [0, s * 0.55], bl = [-s * 0.4, -s * 0.5], br = [s * 0.4, -s * 0.5];
+  x.fillStyle = '#ffd45e'; x.beginPath(); x.moveTo(...tip); x.lineTo(...bl); x.lineTo(...br); x.closePath(); x.fill(); lineStyle(x, s * 0.05); x.stroke();
+  x.fillStyle = '#e0a24a'; x.beginPath(); x.roundRect(-s * 0.44, -s * 0.62, s * 0.88, s * 0.16, s * 0.08); x.fill(); x.stroke();
+  for (const [px, py, pr] of [[-0.1, -0.2, 0.1], [0.12, -0.05, 0.09], [0, 0.22, 0.07]]) { x.fillStyle = BRED; x.beginPath(); x.arc(px * s, py * s, pr * s, 0, 7); x.fill(); lineStyle(x, s * 0.025); x.stroke(); }
+  x.fillStyle = '#ffd45e'; for (const dx of [-0.3, -0.12, 0.18, 0.32]) { x.beginPath(); x.ellipse(dx * s, -s * 0.5 - s * 0.04, s * 0.035, s * (0.07 + Math.abs(dx) * 0.1), 0, 0, 7); x.fill(); lineStyle(x, s * 0.02); x.stroke(); }
+  x.restore();
+}
+function faceD(x, cx, cy, r) {
+  x.fillStyle = BRED; x.beginPath(); x.arc(cx, cy, r, 0, 7); x.fill(); lineStyle(x, r * 0.1); x.stroke();
+  x.fillStyle = INK; x.beginPath(); x.roundRect(cx - r * 0.62, cy - r * 0.28, r * 1.24, r * 0.42, r * 0.15); x.fill();
+  x.fillStyle = '#fff'; x.fillRect(cx - r * 0.45, cy - r * 0.2, r * 0.22, r * 0.07); x.fillRect(cx + r * 0.12, cy - r * 0.2, r * 0.22, r * 0.07);
+  x.strokeStyle = INK; x.lineWidth = r * 0.09; x.beginPath(); x.arc(cx, cy + r * 0.12, r * 0.4, 0.2, Math.PI - 0.2); x.stroke();
+}
+function starD(x, cx, cy, r, col, rot = 0, pts = 4) {
+  x.save(); x.translate(cx, cy); x.rotate(rot); x.fillStyle = col; x.beginPath();
+  for (let i = 0; i < pts * 2; i++) { const a = i * Math.PI / pts, rr = i % 2 ? r * 0.35 : r; x.lineTo(Math.sin(a) * rr, -Math.cos(a) * rr); }
+  x.closePath(); x.fill(); lineStyle(x, r * 0.1); x.stroke(); x.restore();
+}
+function boltD(x, cx, cy, s, col, rot = 0) {
+  x.save(); x.translate(cx, cy); x.rotate(rot); x.fillStyle = col; x.beginPath();
+  x.moveTo(0.1 * s, -0.5 * s); x.lineTo(-0.3 * s, 0.05 * s); x.lineTo(0, 0.05 * s); x.lineTo(-0.12 * s, 0.5 * s); x.lineTo(0.32 * s, -0.12 * s); x.lineTo(0.02 * s, -0.12 * s); x.closePath(); x.fill(); lineStyle(x, s * 0.05); x.stroke(); x.restore();
+}
+function squiggle(x, x0, y0, len, amp, col, lw) { x.strokeStyle = col; x.lineWidth = lw; x.lineCap = 'round'; x.beginPath(); for (let i = 0; i <= 40; i++) x.lineTo(x0 + len * i / 40, y0 + Math.sin(i * 0.9) * amp); x.stroke(); }
+
+function muralCheesePull(x, w, h) {
+  x.fillStyle = PINK; x.fillRect(0, 0, w, h); halftone(x, w, h, YEL, h / 22, 'down');
+  for (let i = 0; i < 5; i++) { const sx = w * (0.34 + i * 0.08); x.strokeStyle = '#ffd45e'; x.lineWidth = h * 0.022; x.beginPath(); x.moveTo(sx, h * 0.5); x.quadraticCurveTo(sx + w * 0.02, h * (0.62 + i * 0.02), sx + w * 0.1, h * 0.52); x.stroke(); }
+  sliceD(x, w * 0.36, h * 0.52, h * 0.6, 2.2); sliceD(x, w * 0.66, h * 0.45, h * 0.55, -0.7);
+  starD(x, w * 0.14, h * 0.2, h * 0.1, CYAN, 0.3); starD(x, w * 0.88, h * 0.78, h * 0.09, YEL, 0.2); boltD(x, w * 0.9, h * 0.2, h * 0.2, CYAN, 0.3);
+  txt(x, 'STRETCH', w / 2, h * 0.12, h * 0.15, CREAM, -0.03, BRED); txt(x, 'GOALS', w / 2, h * 0.9, h * 0.17, YEL, 0.02, PURP);
+}
+function muralPepperoni(x, w, h) {
+  x.fillStyle = BRED; x.fillRect(0, 0, w, h); halftone(x, w, h, '#ff7a96', h / 20, 'up');
+  for (let j = 0; j < 3; j++) for (let i = 0; i < 4; i++) faceD(x, w * (0.14 + i * 0.24 + (j % 2) * 0.1), h * (0.3 + j * 0.28), h * 0.1);
+  starD(x, w * 0.1, h * 0.12, h * 0.07, YEL, 0.2); starD(x, w * 0.9, h * 0.9, h * 0.08, CREAM, 0.5, 5); squiggle(x, w * 0.05, h * 0.93, w * 0.3, h * 0.015, YEL, h * 0.02);
+  txt(x, 'NO CRUST', w / 2, h * 0.1, h * 0.14, CREAM, 0.02, INK); txt(x, 'ISSUES', w * 0.64, h * 0.92, h * 0.15, YEL, -0.02, INK);
+}
+function muralHotTake(x, w, h) {
+  const g = x.createLinearGradient(0, 0, 0, h); g.addColorStop(0, MINT); g.addColorStop(1, CYAN); x.fillStyle = g; x.fillRect(0, 0, w, h);
+  halftone(x, w, h, '#ffffff55', h / 18, 'up');
+  pizzaD(x, w * 0.5, h * 0.52, h * 0.34, 0.4, 9);
+  for (const [fx, fy, fs] of [[0.2, 0.7, 0.2], [0.8, 0.68, 0.22], [0.5, 0.18, 0.17]]) { x.fillStyle = '#ff7a1a'; x.beginPath(); x.moveTo(w * fx, h * (fy - fs)); x.quadraticCurveTo(w * (fx + fs * 0.4), h * (fy - fs * 0.2), w * (fx + fs * 0.25), h * fy); x.quadraticCurveTo(w * fx, h * (fy + fs * 0.3), w * (fx - fs * 0.25), h * fy); x.quadraticCurveTo(w * (fx - fs * 0.4), h * (fy - fs * 0.3), w * fx, h * (fy - fs)); x.fill(); lineStyle(x, h * 0.012); x.stroke(); }
+  txt(x, 'HOT TAKE:', w / 2, h * 0.09, h * 0.12, INK, 0, CREAM, 0.04); txt(x, 'MORE CHEESE', w / 2, h * 0.92, h * 0.14, CREAM, -0.02, PINK);
+}
+function muralVaporwave(x, w, h) {
+  const g = x.createLinearGradient(0, 0, 0, h); g.addColorStop(0, '#2a0f5c'); g.addColorStop(0.55, '#ff4fa3'); g.addColorStop(1, '#ffb347'); x.fillStyle = g; x.fillRect(0, 0, w, h);
+  pizzaD(x, w * 0.5, h * 0.5, h * 0.36, 0, 10);
+  x.fillStyle = '#1b0b3a'; x.fillRect(0, h * 0.68, w, h * 0.32);
+  x.strokeStyle = CYAN; x.lineWidth = 3; for (let i = -12; i <= 12; i++) { x.beginPath(); x.moveTo(w / 2 + i * w * 0.012, h * 0.68); x.lineTo(w / 2 + i * w * 0.12, h); x.stroke(); }
+  for (let j = 1; j < 8; j++) { x.beginPath(); const yy = h * 0.68 + (h * 0.32) * Math.pow(j / 8, 2); x.moveTo(0, yy); x.lineTo(w, yy); x.stroke(); }
+  for (let k = 0; k < 40; k++) { x.fillStyle = '#fff'; x.fillRect((k * 197) % w, (k * 61) % (h * 0.4), 4, 4); }
+  txt(x, 'PIZZA WAVE', w * 0.5, h * 0.88, h * 0.17, CYAN, -0.02, PINK); starD(x, w * 0.14, h * 0.2, h * 0.09, YEL, 0.2); starD(x, w * 0.86, h * 0.25, h * 0.07, CYAN, 0.1);
+}
+function muralLateNight(x, w, h) {
+  x.fillStyle = '#0b0b12'; x.fillRect(0, 0, w, h);
+  for (let k = 0; k < 70; k++) { x.fillStyle = `rgba(255,255,255,${0.2 + (k % 5) * 0.12})`; x.fillRect((k * 331) % w, (k * 127) % h, 4, 4); }
+  const neon = (draw, col) => { x.save(); x.shadowColor = col; x.shadowBlur = h * 0.04; x.strokeStyle = col; x.lineWidth = h * 0.014; x.lineJoin = x.lineCap = 'round'; draw(); x.stroke(); x.stroke(); x.restore(); };
+  neon(() => { x.beginPath(); x.arc(w * 0.5, h * 0.48, h * 0.3, 0, 7); }, PINK);
+  neon(() => { x.beginPath(); x.moveTo(w * 0.5, h * 0.48); x.lineTo(w * 0.5 + h * 0.3, h * 0.48); x.moveTo(w * 0.5, h * 0.48); x.lineTo(w * 0.5, h * 0.18); x.moveTo(w * 0.5, h * 0.48); x.lineTo(w * 0.5 - h * 0.21, h * 0.69); }, PINK);
+  neon(() => { x.beginPath(); x.rect(w * 0.12, h * 0.4, h * 0.34, h * 0.34); x.moveTo(w * 0.12, h * 0.48); x.lineTo(w * 0.12 + h * 0.34, h * 0.48); }, CYAN);
+  neon(() => { x.beginPath(); x.moveTo(w * 0.78, h * 0.3); x.lineTo(w * 0.9, h * 0.62); x.lineTo(w * 0.66, h * 0.62); x.closePath(); x.moveTo(w * 0.77, h * 0.5); x.arc(w * 0.775, h * 0.52, 4, 0, 7); }, YEL);
+  x.save(); x.shadowColor = YEL; x.shadowBlur = h * 0.05; txt(x, 'LATE NIGHT', w * 0.5, h * 0.88, h * 0.16, '#fff7c2', 0, '#00000000'); x.restore();
+  x.save(); x.font = `900 ${h * 0.07}px "Arial Black", sans-serif`; x.textAlign = 'center'; x.fillStyle = CYAN; x.shadowColor = CYAN; x.shadowBlur = 18; x.fillText('CRAVINGS WELCOME', w * 0.5, h * 0.96); x.restore();
+}
+function neonText(x, w, h, text, col) {
+  x.clearRect(0, 0, w, h); x.textAlign = 'center'; x.textBaseline = 'middle';
+  let size = h * 0.7; x.font = `italic 900 ${size}px "Arial Black", Impact, sans-serif`;
+  while (x.measureText(text).width > w * 0.92) { size *= 0.94; x.font = `italic 900 ${size}px "Arial Black", Impact, sans-serif`; }
+  x.shadowColor = col; x.shadowBlur = h * 0.25; x.fillStyle = col; x.fillText(text, w / 2, h / 2); x.fillText(text, w / 2, h / 2);
+  x.shadowBlur = h * 0.05; x.fillStyle = '#fff'; x.globalAlpha = 0.85; x.fillText(text, w / 2, h / 2);
+}
+function drawLED(x, w, h, t) {
+  const sc = Math.floor(t / 5) % 4, lt = t % 5, bgs = [BRED, '#0d0d12', YEL, PURP];
+  x.fillStyle = bgs[sc]; x.fillRect(0, 0, w, h);
+  if (sc === 0) {
+    halftone(x, w, h, '#a8001e', h / 7, 'flat');
+    const off = (t * 260) % 1700; for (let k = -1; k < 3; k++) txt(x, 'HOT. FRESH. YOURS.', w - off + k * 1700 - 300, h * 0.5, h * 0.5, CREAM, 0, INK);
+    pizzaD(x, -h + (lt / 5) * (w + 2 * h), h * 0.52, h * 0.38, lt * 6);
+  } else if (sc === 1) {
+    for (let i = 0; i < 40; i++) { x.fillStyle = `rgba(255,214,90,${0.05 + (i % 4) * 0.02})`; x.fillRect((i * 97) % w, 0, 3, h); }
+    const gap = h * (0.9 + 1.0 * Math.sin(lt / 5 * Math.PI)), cx = w * 0.5;
+    for (let i = 0; i < 6; i++) { x.strokeStyle = '#ffd45e'; x.lineWidth = 6; x.beginPath(); x.moveTo(cx - gap / 2 + h * 0.2, h * (0.36 + i * 0.05)); x.quadraticCurveTo(cx, h * (0.5 + 0.1 * Math.sin(gap / h) * (i % 2 ? 1 : -1)) + gap * 0.05, cx + gap / 2 - h * 0.2, h * (0.36 + i * 0.05)); x.stroke(); }
+    sliceD(x, cx - gap / 2, h * 0.5, h * 0.72, Math.PI / 2 + 0.2); sliceD(x, cx + gap / 2, h * 0.5, h * 0.72, -Math.PI / 2 - 0.2);
+    txt(x, 'CHEESE', w * 0.15, h * 0.5, h * 0.5, CREAM, 0, BRED); txt(x, 'PULL', w * 0.86, h * 0.5, h * 0.5, CREAM, 0, BRED);
+  } else if (sc === 2) {
+    for (let i = 0; i < 16; i++) { x.fillStyle = (i + Math.floor(lt * 4)) % 2 ? PINK : YEL; x.fillRect(i * w / 16, 0, w / 16, h); }
+    const s = 1 + 0.06 * Math.sin(lt * 9);
+    pizzaD(x, w * 0.1, h * 0.5, h * 0.36, lt * 3); pizzaD(x, w * 0.9, h * 0.5, h * 0.36, -lt * 3);
+    x.save(); x.translate(w / 2, h / 2); x.scale(s, s); txt(x, '2 MEDIUM PIZZAS', 0, 0, h * 0.58, '#fff', 0, INK, 0.07); x.restore();
+  } else {
+    for (let i = -2; i < 30; i++) { x.fillStyle = i % 2 ? '#8e69ff' : '#6c3fe6'; const o = (t * 120) % (w / 15); x.beginPath(); x.moveTo(i * w / 15 + o, 0); x.lineTo(i * w / 15 + o + w / 30, 0); x.lineTo(i * w / 15 + o + w / 30 - h * 0.4, h); x.lineTo(i * w / 15 + o - h * 0.4, h); x.fill(); }
+    for (let k = 0; k < 8; k++) pizzaD(x, ((k * w / 7 - t * 160) % (w + h) + w + h) % (w + h) - h / 2, h * 0.5, h * 0.17, t * 2 + k, 6);
+    x.save(); x.translate(w / 2, h / 2 + Math.sin(t * 6) * 4); txt(x, 'ORDER AT THE KIOSK  >>', 0, 0, h * 0.56, YEL, 0, INK, 0.07); x.restore();
+  }
+  const fl = Math.max(0, 1 - lt / 0.25); if (fl > 0) { x.fillStyle = `rgba(255,255,255,${fl * 0.8})`; x.fillRect(0, 0, w, h); }
+}
+
 function instanced(geo, mat, matrices) {
   const m = new THREE.InstancedMesh(geo, mat, matrices.length);
   matrices.forEach((mx, i) => m.setMatrixAt(i, mx));
@@ -180,6 +303,7 @@ export function buildPlaceholderRestaurant() {
   const woodSlat = phys(0xa27048, { roughness: 0.55, bumpMap: wf.bump, bumpScale: 0.8 });
   const glow = new THREE.MeshBasicMaterial({ color: 0xfff1d6, toneMapped: false });
   const glowRed = new THREE.MeshBasicMaterial({ color: 0xff2a3f, toneMapped: false });
+  const glowOrange = new THREE.MeshBasicMaterial({ color: 0xff8a2a, toneMapped: false });
 
   // ---- floor / ceiling ----
   const floor = new THREE.Mesh(new THREE.PlaneGeometry(RW, RD).rotateX(-Math.PI / 2), floorMat);
@@ -191,7 +315,11 @@ export function buildPlaceholderRestaurant() {
   box(RW, 0.05, 0.06, 0, RH - 0.55, -RD / 2 + 0.05, glowRed, false); box(RW, 0.05, 0.06, 0, RH - 0.55, RD / 2 - 0.05, glowRed, false);
 
   // ---- walls ----
-  box(RW + 0.6, RH, 0.3, 0, RH / 2, -RD / 2 - 0.15, plaster);
+  // back wall with a pass-through opening (x 1.0..6.8, y 1.1..2.5) closed by glass: the kitchen is see-through
+  box(8.3, RH, 0.3, -3.15, RH / 2, -RD / 2 - 0.15, plaster);
+  box(0.5, RH, 0.3, 7.05, RH / 2, -RD / 2 - 0.15, plaster);
+  box(5.8, 1.1, 0.3, 3.9, 0.55, -RD / 2 - 0.15, plaster);
+  box(5.8, 0.9, 0.3, 3.9, 2.95, -RD / 2 - 0.15, plaster);
   box(RW + 0.6, RH, 0.3, 0, RH / 2, RD / 2 + 0.15, plaster);
   box(0.3, RH, RD, RW / 2 + 0.15, RH / 2, 0, brickMat);
   // left wall with real window openings (sun comes through these)
@@ -218,12 +346,34 @@ export function buildPlaceholderRestaurant() {
   box(RW, 0.025, 0.02, 0, 1.05, RD / 2 - 0.012, glowRed, false);
 
   // ---- counter wall: wood slats over a dark backing ----
-  box(7.4, 2.8, 0.05, 2.4, 1.55, -RD / 2 + 0.03, phys(0x140e0b, { roughness: 0.9 }));
+  box(2.4, 2.8, 0.05, -0.05, 1.55, -RD / 2 + 0.03, phys(0x140e0b, { roughness: 0.9 }));
   const slats = []; const m4 = new THREE.Matrix4();
-  for (let i = 0; i < 72; i++) slats.push(m4.clone().makeTranslation(-1.25 + i * 0.1, 1.55, -RD / 2 + 0.09));
+  for (let i = 0; i < 24; i++) slats.push(m4.clone().makeTranslation(-1.2 + i * 0.1, 1.55, -RD / 2 + 0.09));
   g.add(instanced(new RoundedBoxGeometry(0.065, 2.7, 0.08, 2, 0.015), woodSlat, slats));
-  plane(2.7, 2.7, sliceArt(), RW / 2 - 0.02, 1.7, 0.5, -Math.PI / 2, { toneMapped: true });
-  const art = g.children[g.children.length - 1]; art.material = phys(0xffffff, { map: art.material.map, roughness: 0.7 }); art.receiveShadow = true;
+
+  // ---- murals + neon (pop-art / vaporwave, Gen-Z) ----
+  const muralMat = (map) => new THREE.MeshStandardMaterial({ map, roughness: 0.75, emissive: 0xffffff, emissiveMap: map, emissiveIntensity: 0.4 });
+  const mural = (fn, w, h, pw, ph, x, y, z, ry) => {
+    const map = canvasTex(w, h, (c, cw, ch) => fn(c, cw, ch));
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(pw, ph), muralMat(map)); m.position.set(x, y, z); m.rotation.y = ry; m.receiveShadow = true; g.add(m);
+    const f = new THREE.Group(); f.position.set(x, y, z); f.rotation.y = ry; g.add(f);
+    const fm = phys(0x0c0c0e, { roughness: 0.4 });
+    for (const [fw, fh, fx, fy] of [[pw + 0.12, 0.06, 0, ph / 2 + 0.03], [pw + 0.12, 0.06, 0, -ph / 2 - 0.03], [0.06, ph, pw / 2 + 0.03, 0], [0.06, ph, -pw / 2 - 0.03, 0]]) {
+      const b = new THREE.Mesh(new RoundedBoxGeometry(fw, fh, 0.05, 2, 0.015), fm); b.position.set(fx, fy, 0.02); f.add(b);
+    }
+  };
+  mural(muralCheesePull, 1536, 1088, 2.1, 1.49, RW / 2 - 0.03, 1.95, -2.2, -Math.PI / 2);
+  mural(muralPepperoni, 1536, 1088, 2.1, 1.49, RW / 2 - 0.03, 1.95, 0.1, -Math.PI / 2);
+  mural(muralHotTake, 1536, 1088, 2.1, 1.49, RW / 2 - 0.03, 1.95, 2.4, -Math.PI / 2);
+  mural(muralVaporwave, 2048, 1024, 4.4, 2.2, -3.6, 1.7, RD / 2 - 0.03, Math.PI);
+  mural(muralLateNight, 2048, 1024, 4.4, 2.2, 3.6, 1.7, RD / 2 - 0.03, Math.PI);
+  const neonSign = (text, color, pw, ph, x, y, z, ry) => {
+    const map = canvasTex(1024, Math.round(1024 * ph / pw), (c, w, h) => neonText(c, w, h, text, color));
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(pw, ph), new THREE.MeshBasicMaterial({ map, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false }));
+    m.position.set(x, y, z); m.rotation.y = ry; g.add(m);
+  };
+  neonSign("PIZZA O'CLOCK", '#ff3d9a', 3.2, 0.7, -3.3, 1.05, -RD / 2 + 0.05, 0);
+  neonSign('EVERY DAY IS PIZZA DAY', '#37e6ff', 3.6, 0.6, 0, 1.2, RD / 2 - 0.05, Math.PI);
 
   // ---- logo signage (official brand files) ----
   const roofT = tex('brand/roof.png'), wordT = tex('brand/wordmark.png');
@@ -238,12 +388,60 @@ export function buildPlaceholderRestaurant() {
   rbox(5.7, 0.07, 1.05, 3.9, 1.035, -4.0, stone, 0.03);
   rbox(5.2, 0.1, 0.78, 3.9, 0.05, -4.0, blackMat, 0.02);
   rbox(5.2, 0.03, 0.04, 3.9, 0.9, -3.58, glowRed, 0.01, 2);
-  [['PIZZAS', 'Pepperoni · Margherita', 'Supreme · BBQ'], ['SIDES', 'Garlic Bread · Wings', 'Fries · Dips'], ['DRINKS', 'Cola · Lemonade', 'Water · Shakes']].forEach((b, i) => {
-    const x = 1.9 + i * 1.8;
-    rbox(1.72, 1.07, 0.07, x, 2.15, -RD / 2 + 0.12, blackMat, 0.03);
-    plane(1.6, 0.95, boardTex(b, 640, 380), x, 2.15, -RD / 2 + 0.165);
-    rbox(1.7, 0.04, 0.1, x, 2.72, -RD / 2 + 0.16, glow, 0.015, 2);
-  });
+  // one long LED board over the pass; plays pizza video (brand/pizza.mp4 if present, else a generated animation)
+  const LW = 2048, LH = 232, ledCanvas = document.createElement('canvas'); ledCanvas.width = LW; ledCanvas.height = LH;
+  const ledCtx = ledCanvas.getContext('2d'), ledTex = new THREE.CanvasTexture(ledCanvas); ledTex.colorSpace = THREE.SRGBColorSpace; ledTex.anisotropy = 8;
+  drawLED(ledCtx, LW, LH, 0); ledTex.needsUpdate = true;
+  const ledMat = new THREE.MeshBasicMaterial({ map: ledTex, toneMapped: false });
+  rbox(5.9, 0.78, 0.09, 3.9, 2.95, -RD / 2 + 0.05, blackMat, 0.03);
+  const led = new THREE.Mesh(new THREE.PlaneGeometry(5.6, 5.6 * LH / LW), ledMat); led.position.set(3.9, 2.95, -RD / 2 + 0.102); g.add(led);
+  const gridT = canvasTex(8, 8, (c) => { c.clearRect(0, 0, 8, 8); c.fillStyle = 'rgba(0,0,0,0.55)'; c.fillRect(7, 0, 1, 8); c.fillRect(0, 7, 8, 1); }, { repeat: [5.6 / 0.012, 0.636 / 0.012], srgb: false });
+  const gridM = new THREE.Mesh(new THREE.PlaneGeometry(5.6, 5.6 * LH / LW), new THREE.MeshBasicMaterial({ map: gridT, transparent: true, opacity: 0.35, depthWrite: false, toneMapped: false }));
+  gridM.position.set(3.9, 2.95, -RD / 2 + 0.104); g.add(gridM);
+  let video = null;
+  fetch('brand/pizza.mp4', { method: 'HEAD' }).then((r) => {
+    if (!r.ok) return;
+    video = document.createElement('video'); video.src = 'brand/pizza.mp4'; video.loop = true; video.muted = true; video.playsInline = true; video.crossOrigin = 'anonymous';
+    const vt = new THREE.VideoTexture(video); vt.colorSpace = THREE.SRGBColorSpace; ledMat.map = vt; ledMat.needsUpdate = true;
+    video.play().catch(() => {});
+  }).catch(() => {});
+  let lastLed = 0;
+  g.userData.update = (ms) => {
+    if (video || ms - lastLed < 50) return; lastLed = ms;
+    drawLED(ledCtx, LW, LH, ms / 1000); ledTex.needsUpdate = true;
+  };
+
+  // glass pass-through into the see-through kitchen
+  const passGlass = glass.clone(); passGlass.envMapIntensity = 0.5; passGlass.opacity = 0.06;
+  const pg = new THREE.Mesh(new THREE.PlaneGeometry(5.8, 1.4), passGlass); pg.position.set(3.9, 1.8, -RD / 2 + 0.03); g.add(pg);
+  rbox(5.9, 0.06, 0.07, 3.9, 1.1, -RD / 2 + 0.03, darkMetal, 0.015); rbox(5.9, 0.06, 0.07, 3.9, 2.5, -RD / 2 + 0.03, darkMetal, 0.015);
+  for (const gx of [1.0, 2.45, 3.9, 5.35, 6.8]) rbox(0.05, 1.4, 0.06, gx, 1.8, -RD / 2 + 0.03, darkMetal, 0.012);
+  rbox(5.8, 0.03, 0.16, 3.9, 2.46, -RD / 2 - 0.08, glowOrange, 0.01, 2);       // heat-lamp strip
+
+  // kitchen behind the glass
+  const steel = phys(0x8a9096, { roughness: 0.4, metalness: 0.8 });
+  const tile = phys(0x2a2c30, { roughness: 0.45, clearcoat: 0.4 });
+  const kf = new THREE.Mesh(new THREE.PlaneGeometry(6.2, 3.7).rotateX(-Math.PI / 2), tile); kf.position.set(3.9, 0.003, -6.85); kf.receiveShadow = true; g.add(kf);
+  const kc = new THREE.Mesh(new THREE.PlaneGeometry(6.2, 3.7).rotateX(Math.PI / 2), phys(0xd9dde0, { roughness: 0.8 })); kc.position.set(3.9, 3.0, -6.85); g.add(kc);
+  box(6.2, 3.0, 0.1, 3.9, 1.5, -8.7, steel, false);
+  box(0.1, 3.0, 3.7, 0.8, 1.5, -6.85, phys(0xc9ced2, { roughness: 0.5, metalness: 0.5 }), false);
+  box(0.1, 3.0, 3.7, 7.0, 1.5, -6.85, phys(0xc9ced2, { roughness: 0.5, metalness: 0.5 }), false);
+  for (let tx = 1.4; tx < 6.5; tx += 1.0) rbox(0.9, 0.55, 0.02, tx, 1.9, -8.63, phys(0xe9ecee, { roughness: 0.2, metalness: 0.4 }), 0.01, 2);   // wall tiles
+  rbox(1.9, 1.5, 1.0, 5.6, 0.75, -8.0, phys(0x2c2f34, { roughness: 0.4, metalness: 0.7 }), 0.06);
+  rbox(1.3, 0.38, 0.04, 5.6, 0.85, -7.49, new THREE.MeshBasicMaterial({ color: 0xff7a1a, toneMapped: false }), 0.015, 2);     // oven mouth glow
+  rbox(1.9, 0.18, 1.02, 5.6, 1.55, -8.0, redLacquer, 0.05);
+  rbox(3.4, 0.86, 0.85, 2.9, 0.43, -6.3, steel, 0.04); rbox(3.5, 0.06, 0.95, 2.9, 0.89, -6.3, steel, 0.025);
+  rbox(2.4, 0.86, 0.7, 2.4, 0.43, -8.2, steel, 0.04);
+  for (const px of [1.7, 2.5, 3.3, 4.1]) { const d = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.17, 0.012, 24), new THREE.MeshStandardMaterial({ map: pizzaTex(), roughness: 0.7 })); d.position.set(px, 0.925, -6.3); d.castShadow = true; g.add(d); }
+  for (const [cx, cz, cr] of [[2.0, -7.1, 0.4], [4.6, -6.7, -0.5]]) {                        // two stylised chefs
+    const chef = new THREE.Group(); chef.position.set(cx, 0, cz); chef.rotation.y = cr + Math.PI;
+    const body = new THREE.Mesh(new THREE.CapsuleGeometry(0.2, 0.75, 6, 14), phys(0xe4002b, { roughness: 0.7 })); body.position.y = 1.0; chef.add(body);
+    const head = new THREE.Mesh(new THREE.SphereGeometry(0.14, 16, 12), phys(0xe0ac8a, { roughness: 0.6 })); head.position.y = 1.6; chef.add(head);
+    const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.13, 0.12, 16), phys(0xffffff, { roughness: 0.8 })); cap.position.y = 1.78; chef.add(cap);
+    chef.traverse((o) => { if (o.isMesh) o.castShadow = true; }); g.add(chef);
+  }
+  for (const lx of [2.2, 3.9, 5.6]) rbox(1.0, 0.04, 0.5, lx, 2.95, -6.85, glow, 0.015, 2);
+  const kl = new THREE.PointLight(0xfff0dc, 7, 9, 2); kl.position.set(3.9, 2.7, -6.6); g.add(kl);
   for (const x of [2.4, 3.5, 4.6, 5.5]) { const p = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.2, 0.02, 32), new THREE.MeshStandardMaterial({ map: pizzaTex(), roughness: 0.6 }));   // pizzas on the pass
     p.position.set(x, 1.085, -4.05); p.castShadow = p.receiveShadow = true; g.add(p); }
 
