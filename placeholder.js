@@ -529,8 +529,84 @@ export function buildPlaceholderRestaurant() {
   }
   for (const lx of [2.2, 3.9, 5.6]) rbox(1.0, 0.04, 0.5, lx, 2.95, -6.85, glow, 0.015, 2);
   const kl = new THREE.PointLight(0xfff0dc, 7, 9, 2); kl.position.set(3.9, 2.7, -6.6); g.add(kl);
-  for (const x of [2.4, 3.5, 4.6, 5.5]) { const p = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.2, 0.02, 32), new THREE.MeshStandardMaterial({ map: pizzaTex(), roughness: 0.6 }));   // pizzas on the pass
+  for (const x of [5.45, 5.85]) { const p = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.2, 0.02, 32), new THREE.MeshStandardMaterial({ map: pizzaTex(), roughness: 0.6 }));   // pizzas on the pass
     p.position.set(x, 1.085, -4.05); p.castShadow = p.receiveShadow = true; g.add(p); }
+
+  // ---- real brand collateral: counter POS + table tops ----
+  const CT = 1.07;                                   // counter top height
+  const T = { byod: tex('props/tt_byod.jpg'), feed: tex('props/tt_feed.jpg'), ctFeed: tex('props/ct_feed.jpg'), ctRew: tex('props/ct_rewards.jpg'), pos: tex('props/pos_order.jpg') };
+  const paper = (map) => new THREE.MeshStandardMaterial({ map, roughness: 0.55, emissive: 0xffffff, emissiveMap: map, emissiveIntensity: 0.22 });
+  const steelM = phys(0xb9bfc4, { roughness: 0.28, metalness: 0.9 }), whiteM = phys(0xf3f3f3, { roughness: 0.4 });
+  const rb = (parent, w, h, d, x, y, z, mat, r = 0.01) => { const m = new THREE.Mesh(new RoundedBoxGeometry(w, h, d, 3, Math.min(r, w / 2 - 1e-3, h / 2 - 1e-3, d / 2 - 1e-3)), mat); m.position.set(x, y, z); m.castShadow = m.receiveShadow = true; parent.add(m); return m; };
+  const cyl = (parent, rt, rbm, h, x, y, z, mat, seg = 16) => { const m = new THREE.Mesh(new THREE.CylinderGeometry(rt, rbm, h, seg), mat); m.position.set(x, y, z); m.castShadow = m.receiveShadow = true; parent.add(m); return m; };
+  const tentCard = (parent, x, y, z, ry, tf, tb, s = 1) => {
+    const w = 0.2 * s, h = 0.28 * s, a = 0.2, grp = new THREE.Group(); grp.position.set(x, y, z); grp.rotation.y = ry;
+    const f = new THREE.Mesh(new THREE.PlaneGeometry(w, h), paper(tf)); f.position.set(0, h / 2 * Math.cos(a), h / 2 * Math.sin(a)); f.rotation.x = -a;
+    const b = new THREE.Mesh(new THREE.PlaneGeometry(w, h), paper(tb)); b.position.set(0, h / 2 * Math.cos(a), -h / 2 * Math.sin(a)); b.rotation.set(a, Math.PI, 0);
+    grp.add(f, b); parent.add(grp);
+  };
+  const pizzaMap = pizzaTex();
+  const placemat = canvasTex(768, 512, (c, w, h) => {
+    checkerD(c, 0, 0, w, h, 64); c.fillStyle = '#fff'; c.beginPath(); c.roundRect(56, 56, w - 112, h - 112, 24); c.fill();
+    hutSolid(c, w / 2, h * 0.46, w * 0.22, BRED); brandTxt(c, 'FEED GOOD TIMES.', w / 2, h * 0.66, h * 0.1, BRED, { maxW: w * 0.6 });
+  });
+  const matMat = new THREE.MeshStandardMaterial({ map: placemat, roughness: 0.8 });
+  const slicePlate = (parent, x, z, rot) => {
+    cyl(parent, 0.11, 0.1, 0.012, x, 0.006, z, whiteM, 24);
+    const sl = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, 0.014, 18, 1, false, 0, 0.62), new THREE.MeshStandardMaterial({ map: pizzaMap, roughness: 0.6 }));
+    sl.position.set(x, 0.019, z); sl.rotation.y = rot; sl.castShadow = true; parent.add(sl);
+  };
+  const cup = (parent, x, z) => {
+    cyl(parent, 0.04, 0.03, 0.11, x, 0.055, z, phys(0xe91c24, { roughness: 0.4 })); cyl(parent, 0.042, 0.042, 0.012, x, 0.116, z, whiteM);
+    const st = cyl(parent, 0.004, 0.004, 0.11, x + 0.008, 0.16, z, phys(0xffffff, { roughness: 0.5 }), 6); st.rotation.z = 0.12;
+  };
+  const dressTable = (tx, ty, tz, v, ry) => {
+    const G = new THREE.Group(); G.position.set(tx, ty, tz); G.rotation.y = ry; g.add(G);
+    const pm1 = new THREE.Mesh(new THREE.PlaneGeometry(0.4, 0.27).rotateX(-Math.PI / 2), matMat); pm1.position.set(-0.28, 0.002, 0.28); pm1.rotation.y = Math.PI / 4 + 0.1; pm1.receiveShadow = true; G.add(pm1);
+    const pm2 = pm1.clone(); pm2.position.set(0.28, 0.002, -0.28); pm2.rotation.y = Math.PI / 4 + Math.PI; G.add(pm2);
+    tentCard(G, 0, 0, 0, 0, v % 2 ? T.feed : T.byod, v % 2 ? T.byod : T.feed);
+    rb(G, 0.13, 0.15, 0.07, 0.3, 0.075, -0.1, steelM, 0.015); rb(G, 0.115, 0.02, 0.06, 0.3, 0.152, -0.1, darkMetal, 0.008);   // napkin dispenser
+    rb(G, 0.15, 0.012, 0.07, -0.3, 0.006, 0.08, steelM, 0.005);                                                             // shaker caddy
+    [[0xf4f4f4, -0.35], [0x1b1b1b, -0.3], [0xe91c24, -0.25]].forEach(([c, dx]) => { cyl(G, 0.017, 0.017, 0.07, dx, 0.047, 0.08, phys(c, { roughness: 0.3, clearcoat: 0.4 }), 12); cyl(G, 0.018, 0.018, 0.012, dx, 0.088, 0.08, steelM, 12); });
+    if (v % 3 === 0) { slicePlate(G, 0.12, 0.38, 0.4); slicePlate(G, -0.12, -0.38, 3.5); cup(G, 0.28, 0.32); cup(G, -0.28, -0.32); }
+    else if (v % 3 === 1) {
+      cyl(G, 0.06, 0.06, 0.006, 0.12, 0.003, 0.36, steelM, 20); cyl(G, 0.012, 0.012, 0.09, 0.12, 0.048, 0.36, steelM, 8); cyl(G, 0.2, 0.2, 0.008, 0.12, 0.094, 0.36, steelM, 28);
+      const pz = new THREE.Mesh(new THREE.CylinderGeometry(0.185, 0.185, 0.016, 28), new THREE.MeshStandardMaterial({ map: pizzaMap, roughness: 0.6 })); pz.position.set(0.12, 0.106, 0.36); pz.castShadow = true; G.add(pz);
+      cup(G, -0.3, -0.34); cup(G, -0.2, -0.4);
+    } else { slicePlate(G, 0.14, 0.36, 1.2); slicePlate(G, -0.14, 0.36, 4.2); cup(G, 0.3, -0.32); cup(G, -0.3, -0.32); cup(G, 0.0, -0.38); }
+  };
+  const posScreen = canvasTex(1184, 800, (c, w, h) => {
+    c.fillStyle = '#f2f2f2'; c.fillRect(0, 0, w, h);
+    c.fillStyle = BRED; c.fillRect(0, 0, w, 90); hutSolid(c, 100, 66, 118, '#fff'); brandTxt(c, 'NEW ORDER #1042', 190, 46, 44, '#fff', { align: 'left' });
+    c.fillStyle = '#fff'; c.beginPath(); c.roundRect(w - 330, 22, 150, 46, 23); c.fill(); brandTxt(c, 'DINE IN', w - 255, 46, 26, BRED);
+    const names = ['PEPPERONI', 'MARGHERITA', 'SUPREME', 'BBQ CHICKEN', 'GARLIC BREAD', 'WINGS', 'FRIES', 'COLA', 'LEMONADE'], icons = [PX.slice, PX.slice, PX.slice, PX.slice, PX.heart, PX.star, PX.star, PX.smile, PX.smile];
+    names.forEach((n, i) => { const tx = 24 + (i % 3) * 245, ty = 116 + Math.floor(i / 3) * 224; c.fillStyle = '#fff'; c.beginPath(); c.roundRect(tx, ty, 230, 210, 18); c.fill(); c.strokeStyle = '#ddd'; c.lineWidth = 3; c.stroke(); pixelArt(c, icons[i], tx + 115, ty + 82, 11); brandTxt(c, n, tx + 115, ty + 172, 28, '#000', { maxW: 205 }); });
+    c.fillStyle = '#000'; c.fillRect(790, 90, w - 790, h - 90);
+    ['1  LARGE PEPPERONI', '2  GARLIC BREAD', '2  COLA', '1  FRIES'].forEach((t, i) => brandTxt(c, t, 815, 140 + i * 56, 28, '#fff', { align: 'left', maxW: 350 }));
+    c.fillStyle = '#444'; c.fillRect(815, 380, w - 840, 3); brandTxt(c, 'TOTAL', 815, 430, 38, '#fff', { align: 'left' });
+    c.fillStyle = BRED; c.beginPath(); c.roundRect(815, 640, w - 840, 120, 18); c.fill(); brandTxt(c, 'CHARGE', 790 + (w - 790) / 2, 700, 52, '#fff');
+  });
+  const pinScreen = canvasTex(256, 160, (c, w, h) => { c.fillStyle = '#fff'; c.fillRect(0, 0, w, h); c.fillStyle = BRED; c.fillRect(0, 0, w, 36); brandTxt(c, 'TAP OR INSERT', w / 2, 90, 30, '#000', { maxW: 220 }); });
+  const posMachine = (x, z) => {
+    const P = new THREE.Group(); P.position.set(x, CT, z); P.scale.setScalar(1.15); g.add(P);
+    rb(P, 0.3, 0.03, 0.24, 0, 0.015, 0, blackMat, 0.012); rb(P, 0.06, 0.15, 0.05, 0, 0.1, -0.02, blackMat, 0.015);
+    const S = new THREE.Group(); S.position.set(0, 0.25, -0.03); S.rotation.x = -0.32; P.add(S);
+    rb(S, 0.37, 0.26, 0.03, 0, 0, 0, blackMat, 0.015);
+    const scr = new THREE.Mesh(new THREE.PlaneGeometry(0.34, 0.23), new THREE.MeshBasicMaterial({ map: posScreen, toneMapped: false })); scr.position.set(0, 0, 0.0155); S.add(scr);
+    rb(P, 0.14, 0.12, 0.17, 0.33, 0.06, -0.02, blackMat, 0.015); rb(P, 0.13, 0.012, 0.015, 0.33, 0.119, 0.07, glowRed, 0.004, 2);
+    rb(P, 0.1, 0.008, 0.07, 0.33, 0.12, 0.1, whiteM, 0.003);                                                // receipt slip
+    const pin = new THREE.Group(); pin.position.set(0, 0, 0.36); pin.rotation.x = -0.35; P.add(pin);
+    rb(pin, 0.1, 0.03, 0.15, 0, 0.02, 0, blackMat, 0.012);
+    const ps = new THREE.Mesh(new THREE.PlaneGeometry(0.075, 0.047).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: pinScreen, toneMapped: false })); ps.position.set(0, 0.0355, -0.035); pin.add(ps);
+  };
+  posMachine(2.5, -4.2); posMachine(3.7, -4.2);
+  tentCard(g, 4.75, CT, -3.85, 0, T.ctRew, T.ctFeed, 1.1);                                               // counter tent card
+  const acrylic = new THREE.Group(); acrylic.position.set(1.5, CT, -3.78); g.add(acrylic);                  // POS signage in an acrylic holder
+  { const art = new THREE.Mesh(new THREE.PlaneGeometry(0.2, 0.279), paper(T.pos)); art.position.set(0, 0.15, 0); art.rotation.x = -0.14; acrylic.add(art);
+    const slab = new THREE.Mesh(new RoundedBoxGeometry(0.215, 0.295, 0.008, 2, 0.003), new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: 0.04, transparent: true, opacity: 0.16, envMapIntensity: 2 })); slab.position.set(0, 0.15, 0.007); slab.rotation.x = -0.14; acrylic.add(slab);
+    rb(acrylic, 0.215, 0.01, 0.07, 0, 0.005, 0.02, new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: 0.05, transparent: true, opacity: 0.3 }), 0.003); }
+  for (let k = 0; k < 3; k++) rb(g, 0.36, 0.045, 0.36, 6.3, CT + 0.0225 + k * 0.047, -4.2, phys(0xc50303, { roughness: 0.6 }), 0.008).rotation.y = 0.12 * (k - 1);   // pizza boxes
+  { const bell = new THREE.Mesh(new THREE.SphereGeometry(0.05, 20, 12, 0, Math.PI * 2, 0, Math.PI / 2), steelM); bell.position.set(5.0, CT + 0.012, -3.8); bell.castShadow = true; g.add(bell); cyl(g, 0.06, 0.06, 0.012, 5.0, CT + 0.006, -3.8, darkMetal, 20); }
 
   // ---- booths along the right wall ----
   const booth = (z) => {
@@ -545,8 +621,9 @@ export function buildPlaceholderRestaurant() {
     rbox(0.07, 0.72, 0.07, 5.75, 0.37, z, darkMetal, 0.02); rbox(0.5, 0.03, 0.5, 5.75, 0.015, z, darkMetal, 0.012);
     g.add(contactShadow(5.75, z, 3.3, 2.7, 0.55));
     g.add(lightPool(5.75, z, 1.6, 0.18));
+    dressTable(5.75, 0.7825, z - 0.1, Math.round((z + 2.2) / 2.3), Math.PI / 2);
     const p = new THREE.Mesh(new THREE.CylinderGeometry(0.19, 0.19, 0.02, 32), new THREE.MeshStandardMaterial({ map: pizzaTex(), roughness: 0.6 }));
-    p.position.set(5.75, 0.8, z + 0.1); p.castShadow = true; g.add(p);
+    p.position.set(5.75, 0.8, z + 0.5); p.castShadow = true; g.add(p);
   };
   for (const z of [-2.2, 0.1, 2.4]) booth(z);
 
@@ -576,6 +653,7 @@ export function buildPlaceholderRestaurant() {
     instanced(new THREE.CylinderGeometry(0.018, 0.018, 0.44, 8), darkMetal, legM),
   );
   for (const [tx, tz] of tables.slice(0, 3)) g.add(lightPool(tx, tz, 1.5, 0.14));
+  tables.forEach(([tx, tz], i) => dressTable(tx, 0.7725, tz, i, Math.PI / 4));
 
   // ---- pendant lamps ----
   const shade = phys(0xc50303, { roughness: 0.3, metalness: 0.5, side: THREE.DoubleSide, clearcoat: 0.6 });
