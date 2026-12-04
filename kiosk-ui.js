@@ -31,7 +31,7 @@ const POP = { f022: { base: 'delights', img: 'upsell', at: 'bottom' }, f017: { b
 
 // id -> { zones:[{r, to|fn, n}], auto:{ms,to} }
 const SCREENS = {
-  f092: { zones: [{ r: [0, 0, 100, 100], to: 'f001', n: 'JUMP AHEAD TO ORDER' }] },
+  f092: { zones: [{ r: [0, 0, 100, 100], to: 'f001', n: 'TAP TO ORDER' }], cycle: ['f092', 'f044', 'f012', 'f045'] },   // screen saver: Splash -> Epic Deals -> Hut Delights -> Mega Feast
   f001: { zones: [{ r: BAR_L, to: 'f009' }, { r: BAR_R, to: 'f008', n: 'PROCEED' }] },
   f008: { zones: [{ r: BAR_L, to: 'f009' }, { r: BAR_R, to: 'f009', n: "LET'S GO" }] },
   f009: { zones: [{ r: F(10, 40, 47, 65), to: 'f044', n: 'EAT IN' }, { r: F(53, 40, 90, 65), to: 'f044', n: 'GRAB & GO' }] },
@@ -110,7 +110,7 @@ export class KioskUI {
 
   shown() {
     const s = SCREENS[this.screen];
-    if (s.cycle) return s.cycle[Math.floor(performance.now() / 1300) % s.cycle.length];
+    if (s.cycle) return s.cycle[Math.floor(performance.now() / 3000) % s.cycle.length];
     return this.screen;
   }
 
@@ -138,7 +138,7 @@ export class KioskUI {
   update(now) {
     const s = SCREENS[this.screen];
     if (this.fade < 1) { this.fade = Math.min(1, (now - this.enter) / 220); this.draw(); }
-    else if (s.cycle) { const f = this.shown(); if (f !== this.lastCycle) { this.lastCycle = f; this.draw(); } }
+    else if (s.cycle) { const f = this.shown(); if (f !== this.lastCycle) { this.prev = this.lastCycle || null; this.lastCycle = f; this.fade = 0; this.enter = now; this.draw(); } }
     if (s.auto && now - this.enter > s.auto.ms) this.go(s.auto.to);
     if (this.screen !== 'f092' && now - this.lastTouch > 90000) { this.go('f092'); this.onStatus('idle'); }
   }
