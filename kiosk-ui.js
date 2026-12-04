@@ -10,7 +10,7 @@ const ADD_SEL = F(7, 90, 94, 97), BACK = F(5, 3, 17, 9);
 
 const PIZZA_ROW1 = F(32.8, 27, 51, 42.7);
 const PIZZA_TILES = [F(32.8, 27, 51, 42.7), F(53.5, 27, 72, 42.7), F(74.8, 27, 93.5, 42.7), F(32.8, 44, 51, 59), F(53.5, 44, 72, 59), F(74.8, 44, 93.5, 59)];
-const CAT_Y = [29.7, 36, 42, 48.6, 55.6, 61.8, 67.7, 73.9, 80.2];
+const CAT_Y = [35.1, 42.3, 48.4, 54.9];            // sidebar rows in the updated Figma screens (Hut Rewards sits above Epic Deals)
 const cat = (i, to) => ({ r: F(6.5, CAT_Y[i] - 2.8, 26.5, CAT_Y[i] + 2.8), to });
 const sidebar = (skip) => [[0, 'f044'], [1, 'f011'], [2, 'f020'], [3, 'f012']].filter(([i]) => i !== skip).map(([i, t]) => cat(i, t));
 
@@ -23,7 +23,7 @@ const POP_BTNS = (more) => [{ r: [4, 92.5, 47, 97.5], to: 'f075', n: 'CHECKOUT' 
 const IMG = { f001: 'phone', f008: 'code', f009: 'dine', f044: 'deals', f012: 'delights', f011: 'single', f020: 'double',
   f015: 'meltdetail', f025: 'bbq', f045: 'deal1', f046: 'pick1', f053: 'deal2', f055: 'pick2', f059: 'deal3', f060: 'drink', f061: 'deal4',
   f075: 'cart', f077: 'coupon', f078: 'cartv', f079: 'signup', f080: 'otp', f081: 'paymethod', f082: 'cardproc',
-  f085: 'tent', f087: 'slip', f088: 'thanks', f090: 'green', f092: 'f092', f096: 'f096', f098: 'f098' };
+  f085: 'tent', f087: 'slip', f088: 'thanks', f090: 'green', f092: 'splash' };
 // screens that are a pop-up drawn over a dimmed base screen
 const POP = { f022: { base: 'delights', img: 'upsell', at: 'bottom' }, f017: { base: 'meltdetail', img: 'meltadded', at: 'bottom' },
   f042: { base: 'bbq', img: 'bbqadded', at: 'bottom' }, f072: { base: 'deal4', img: 'dealadded', at: 'bottom' },
@@ -31,11 +31,11 @@ const POP = { f022: { base: 'delights', img: 'upsell', at: 'bottom' }, f017: { b
 
 // id -> { zones:[{r, to|fn, n}], auto:{ms,to} }
 const SCREENS = {
-  f092: { zones: [{ r: [0, 0, 100, 100], to: 'f001', n: 'JOIN THE PARTY' }], cycle: ['f092', 'f096', 'f098'] },
+  f092: { zones: [{ r: [0, 0, 100, 100], to: 'f001', n: 'JUMP AHEAD TO ORDER' }] },
   f001: { zones: [{ r: BAR_L, to: 'f009' }, { r: BAR_R, to: 'f008', n: 'PROCEED' }] },
   f008: { zones: [{ r: BAR_L, to: 'f009' }, { r: BAR_R, to: 'f009', n: "LET'S GO" }] },
   f009: { zones: [{ r: F(10, 40, 47, 65), to: 'f044', n: 'EAT IN' }, { r: F(53, 40, 90, 65), to: 'f044', n: 'GRAB & GO' }] },
-  f044: { zones: [...sidebar(0), ...menuBar, { r: [38, 27, 65, 37], to: 'f045', n: 'THE MEGA FEAST' }] },
+  f044: { zones: [...sidebar(0), ...menuBar, { r: [29, 26, 64, 40], to: 'f045', n: 'THE MEGA FEAST' }] },
   f011: { zones: [...sidebar(1), ...menuBar, { r: PIZZA_ROW1, to: 'f015', n: 'MELTS SINGLE' }] },
   f020: { zones: [...sidebar(2), ...menuBar] },
   f012: { zones: [...sidebar(3), ...menuBar, ...PIZZA_TILES.map((r) => ({ r, to: 'f022', n: 'PIZZA' }))] },
